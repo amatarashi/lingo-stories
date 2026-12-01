@@ -230,8 +230,6 @@ function renderProfile() {
       <button class="tg" data-set="music"><span>🎵 Музыка<small>фоновая музыка в эпизодах</small></span><i class="sw ${S.music ? 'on' : ''}"></i></button>
       <button class="tg" id="pf-storage" aria-pressed="${progressMode === 'local'}"><span>💾 Сохранять прогресс<small>на этом устройстве</small></span><i class="sw ${progressMode === 'local' ? 'on' : ''}"></i></button>
       ${IS_DEMO ? '' : `<button class="tg" data-set="remind"><span>🔔 Напоминания от бота<small>раз в день вечером, не чаще</small></span><i class="sw ${S.remind ? 'on' : ''}"></i></button>`}</div>
-    <a class="ghost" href="rights.html">Материалы и лицензии игры</a>
-    <a class="ghost" href="privacy.html">Конфиденциальность и данные</a>
 
     ${legacyCloud ? '<button class="ghost" id="pf-cloud-delete">Удалить старую копию из Telegram</button>' : ''}
     ${IS_DEMO ? '' : '<button class="ghost" id="pf-day">⏩ Тест: перемотать на следующий день</button>'}
