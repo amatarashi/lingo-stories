@@ -67,7 +67,7 @@ function storyCard(s) {
 function renderHome() {
   const due = dueWords().length, today = playedToday();
   $('home').innerHTML = `<div class="wrap">
-    <div class="hdr"><div class="logo2">Lingo <span>Stories</span></div>${streakChip()}<span class="chip">${LEVEL_NAME[S.level] || 'A?'}</span></div>
+    <div class="hdr"><div class="logo2">rality</div>${streakChip()}<span class="chip">${LEVEL_NAME[S.level] || 'A?'}</span></div>
     ${IS_DEMO ? '<div class="today"><div class="t"><i>🎬</i><span><b>Две серии открыты бесплатно</b><br>Выбирай полярную станцию или историю в Камдене.</span></div></div>' : `<div class="today">
       <div class="t ${today ? 'ok' : ''}"><i>${today ? '✅' : '🎬'}</i><span>${today ? '<b>Сегодня ты уже играл(а)</b><br>можно продолжить' : '<b>Выбирай любой готовый эпизод</b><br>ограничений по дням пока нет'}</span></div>
       <div class="t"><i>🔁</i><span><b>${due ? `${due} ${plural(due, 'слово ждёт', 'слова ждут', 'слов ждут')}` : 'Повторять пока нечего'}</b><br>${due ? 'вернутся прямо в сюжете' : 'слова вернутся сами, когда придёт время'}</span></div>
