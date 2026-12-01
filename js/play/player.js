@@ -727,11 +727,15 @@ function finish() {
     <div class="big"><div><b>${pct}%</b><small>понял(а) без перевода</small></div><div><b>${Object.keys(ep.words).length}</b><small>новых слов и фраз</small></div><div><b>🔥 ${days}</b><small>${days === 1 ? 'день' : 'дней'} подряд</small></div></div>
     ${Object.keys(ep.words).map(k => { const w = S.words[k], info = ep.words[k]; return `<div class="wd"><div><b>${esc(info.form)}</b><div class="ex">${esc(info.ru)}</div></div><div class="m">${MASTERY[mastery(w)]}<small>${w ? (daysUntil(w) ? `повтор через ${daysUntil(w)} дн.` : 'пора повторить') : 'не встретилось'}</small></div></div>`; }).join('')}
     ${ep.rel ? `<div class="rel">${ep.rel.map(id => { const n = relOf(id); return `<span style="--c:${ep.chars[id].color}"><b>${esc(ep.chars[id].name)}</b>${'❤️'.repeat(Math.max(0, Math.min(3, n)))}${n <= 0 ? '🤍' : ''}<small>${n > 1 ? 'тепло' : n === 1 ? 'симпатия' : n === 0 ? 'нейтрально' : 'прохладно'}</small></span>`; }).join('')}</div>` : ''}
-    <div class="teaser">${ep.icon || '🕵'} ${esc(L(ep.teaser))}<div style="font-family:Inter,sans-serif;font-size:13px;color:#d9a7c0;margin-top:4px">${esc(ep.teaserRu)}</div></div>
+    ${hooks.onClub ? '<button class="btn pri demo-club" id="sm-club">Узнать о клубе</button>' : `<div class="teaser">${ep.icon || '🕵'} ${esc(L(ep.teaser))}<div style="font-family:Inter,sans-serif;font-size:13px;color:#d9a7c0;margin-top:4px">${esc(ep.teaserRu)}</div></div>`}
     <div class="row"><button class="btn" id="sm-nb" style="text-align:center;flex:none">📓</button><button class="btn pri" id="sm-home">Готово</button></div>
     <p style="color:var(--muted);font-size:12px;text-align:center;margin:10px 0 0">Эти слова снова встретятся в следующих эпизодах.</p>`;
   ov.classList.remove('hide');
-  playLine(ep.chars.narr.voice, L(ep.teaser));
+  if (hooks.onClub) el.querySelector('#sm-club').onclick = () => {
+    exit(true);
+    hooks.onClub();
+  };
+  else playLine(ep.chars.narr.voice, L(ep.teaser));
   el.querySelector('#sm-nb').onclick = () => notebook('words');
   el.querySelector('#sm-home').onclick = () => { ov.classList.add('hide'); exit(true); };
 }

@@ -5,7 +5,10 @@ import path from 'node:path';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const imp = p => import(pathToFileURL(path.join(root, p)).href);
 import { STORIES } from '../js/content/catalog.js';
-const eps = await Promise.all(STORIES.flatMap(s => s.episodes).map(async e => (await e.load()).default));
+import { DEMO_EPISODES } from '../js/content/edition.js';
+const demo = process.argv.includes('--demo');
+const entries = STORIES.flatMap(s => s.episodes).filter(e => !demo || DEMO_EPISODES.includes(e.id));
+const eps = await Promise.all(entries.map(async e => (await e.load()).default));
 const common = await imp('js/content/common.js');
 const { voiceKey, spoken } = await imp('js/engine/voice.js');
 // decode beats: the line with the gap, then the full line (same rules as play/player.js)
@@ -42,7 +45,7 @@ for (const ep of eps) {
     }
   }
   for (const c of Object.values(ep.clues)) add('narr', c.text);
-  add('narr', ep.teaser);
+  if (!demo) add('narr', ep.teaser);
   if (ep.chars.reyes) for (const l of common.WRONG) add(l.who, l.text);
 }
 process.stdout.write(JSON.stringify([...jobs.values()], null, 1));

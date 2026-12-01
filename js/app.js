@@ -1,5 +1,6 @@
 // App shell: first run, home ("series"), story screen with episodes, shared notebook, profile. Episodes run in play/player.js.
 import { STORIES, storyById, epStatus, storyNext, storyDone } from './content/catalog.js';
+import { IS_DEMO } from './content/edition.js';
 import { S, save, dueWords, mastery, MASTERY, daysUntil, streakNow, freezeLeft, playedToday, wordStats, weeklyClean, skipDay, resetAll, dayNum, progressMode, setProgressMode } from './engine/vocab.js';
 import { registerWords, trackedInfo } from './engine/lex.js';
 import { unlock, sfx, speak } from './engine/sound.js';
@@ -17,7 +18,11 @@ const haptic = (k = 'light') => tg?.HapticFeedback?.impactOccurred(k);
 const legacyCloud = tg?.initData ? tg.CloudStorage : null;
 const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? few : many; };
 const SCREENS = ['home', 'story', 'notes', 'profile'];
-const STATUS = { done: '✓ пройден', open: '▶ играть', soon: 'скоро' };
+const STATUS = { done: '✓ пройден', open: '▶ играть', soon: 'скоро', club: 'Доступно в клубе' };
+function showClub() {
+  if (current !== 'story') show('story', storyId || 'a');
+  $('club-info').scrollIntoView({ block: 'start' });
+}
 const STORY_ICON = { a: '🛰', b: '🕵', c: '🏡', d: '🎧' };
 
 // all written episodes register their words, so the notebook can show every word the player has met
@@ -48,7 +53,7 @@ function streakChip() {
 }
 function storyCard(s) {
   const next = storyNext(s), st = epStatus(next), done = storyDone(s), total = s.episodes.length;
-  const badge = st === 'open' ? (done ? '<span class="badge">Новый эпизод</span>' : '<span class="badge">Начать</span>')
+  const badge = IS_DEMO ? (st === 'club' ? '<span class="badge soon">🔒 В клубе</span>' : '<span class="badge">Демо</span>') : st === 'open' ? (done ? '<span class="badge">Новый эпизод</span>' : '<span class="badge">Начать</span>')
     : st === 'soon' ? `<span class="badge soon">${done ? 'Продолжение скоро' : 'Скоро'}</span>`
     : st === 'done' && done === total ? '<span class="badge soon">Продолжение скоро</span>' : '';
   return `<button class="pc" data-story="${s.id}" style="--acc:${s.accent}">
@@ -56,59 +61,79 @@ function storyCard(s) {
     <div class="in"><div class="gen">${esc(s.genre)}</div>
       <div class="nm2" style="font-family:${s.font}">${esc(s.title)}${s.sub ? `<small>${esc(s.sub.toUpperCase())}</small>` : ''}</div>
       <div class="pt">${esc(s.pitch)}</div>
-      <div class="pr"><span>${s.unit} ${Math.min(done + 1, total)} из ${total}</span><span class="bar2"><i style="width:${done / total * 100}%"></i></span></div>
+      <div class="pr"><span>${IS_DEMO ? (st === 'club' ? 'Все серии в клубе' : (done ? 'Демо пройдено' : 'Первая серия открыта')) : `${s.unit} ${Math.min(done + 1, total)} из ${total}`}</span><span class="bar2"><i style="width:${done / (IS_DEMO ? 1 : total) * 100}%"></i></span></div>
     </div></button>`;
 }
 function renderHome() {
   const due = dueWords().length, today = playedToday();
   $('home').innerHTML = `<div class="wrap">
     <div class="hdr"><div class="logo2">Lingo <span>Stories</span></div>${streakChip()}<span class="chip">${LEVEL_NAME[S.level] || 'A?'}</span></div>
-    <div class="today">
+    ${IS_DEMO ? '<div class="today"><div class="t"><i>🎬</i><span><b>Две серии открыты бесплатно</b><br>Выбирай полярную станцию или историю в Камдене.</span></div></div>' : `<div class="today">
       <div class="t ${today ? 'ok' : ''}"><i>${today ? '✅' : '🎬'}</i><span>${today ? '<b>Сегодня ты уже играл(а)</b><br>можно продолжить' : '<b>Выбирай любой готовый эпизод</b><br>ограничений по дням пока нет'}</span></div>
       <div class="t"><i>🔁</i><span><b>${due ? `${due} ${plural(due, 'слово ждёт', 'слова ждут', 'слов ждут')}` : 'Повторять пока нечего'}</b><br>${due ? 'вернутся прямо в сюжете' : 'слова вернутся сами, когда придёт время'}</span></div>
-    </div>
+    </div>`}
     <h3 class="sec">Твои сериалы</h3>
     <div class="rail">${STORIES.map(storyCard).join('')}</div>
-    <p class="hint2">Следи за новыми эпизодами в боте</p>
+    ${IS_DEMO ? '<button class="ghost demo-club" id="home-club">Узнать о клубе</button>' : '<p class="hint2">Следи за новыми эпизодами в боте</p>'}
   </div>`;
   $('home').querySelectorAll('[data-story]').forEach(b => b.onclick = () => { sfx('tap'); haptic(); show('story', b.dataset.story); });
+  $('home-club')?.addEventListener('click', showClub);
   // phones: the rail scrolls sideways, so start at a series that has something to play
   const rail = $('home').querySelector('.rail'), first = STORIES.findIndex(s => epStatus(storyNext(s)) === 'open');
   if (first > 0 && rail.scrollWidth > rail.clientWidth) { const c = rail.children[first]; rail.scrollLeft = c.offsetLeft - (rail.clientWidth - c.offsetWidth) / 2; }
 }
 
 // ---------------------------------------------------------------- story screen
+const clubNote = `<section class="panel club-note" id="club-info" aria-labelledby="club-title">
+  <h2 id="club-title">А это только начало 🤭</h2>
+  <p>Игра, которую ты сейчас проходишь, лишь небольшая часть моего закрытого клуба по изучению английского, над которым мы сейчас активно работаем.</p>
+  <p>Мне хочется создать пространство, в котором английский станет частью твоей жизни, а не очередной обязанностью, которую постоянно откладываешь.</p>
+  <p>Внутри тебя ждут:</p>
+  <ul>
+    <li>🎮 Все 4 сезона игры с полноценными сюжетами</li>
+    <li>📖 Интерактивное приложение по грамматике</li>
+    <li>💌 Изучение лексики в контексте</li>
+    <li>🎧 Практика аудирования</li>
+    <li>📚 Авторские материалы и полезные статьи</li>
+    <li>🫂 Окружение людей, которые тоже хотят прокачать свой английский</li>
+  </ul>
+  <p>И это далеко не всё, что мы готовим.</p>
+  <p>Совсем скоро я расскажу больше о клубе и его открытии в своём Telegram-канале.</p>
+  <p>А пока можешь наслаждаться первыми сериями игры 🤍</p>
+</section>`;
 function renderStory() {
   const s = storyById(storyId), next = storyNext(s), st = epStatus(next);
   const rows = s.episodes.map(e => {
     const es = epStatus(e), r = S.eps[e.id];
+    if (es === 'club') return `<div class="er locked" data-ep="${e.id}"><span class="no" aria-hidden="true">🔒</span><span class="tx"><b>${esc(e.title)}</b></span><span class="st">${STATUS.club}</span></div>`;
     return `<button class="er ${es}" data-ep="${e.id}"><span class="no">${es === 'done' ? '✓' : e.n}</span>
       <span class="tx"><b>${esc(e.title)}</b><small>${esc(e.about)}${r?.pct != null ? ` · без перевода ${r.pct}%` : ''}</small></span><span class="st">${STATUS[es]}</span></button>`;
-  }).join('') + '<div class="er soon"><span class="no">…</span><span class="tx"><b>Новые эпизоды скоро</b><small>сериал продолжается</small></span></div>';
-  const label = st === 'open' ? `▶ Играть: ${s.unit.toLowerCase()} ${next.n}` : st === 'done' ? '↻ Пройти последний ещё раз' : 'Новые эпизоды скоро';
+  }).join('') + (IS_DEMO ? '' : '<div class="er soon"><span class="no">…</span><span class="tx"><b>Новые эпизоды скоро</b><small>сериал продолжается</small></span></div>');
+  const label = st === 'club' ? 'Узнать о клубе' : st === 'open' ? `▶ Играть: ${s.unit.toLowerCase()} ${next.n}` : st === 'done' ? '↻ Пройти последний ещё раз' : 'Новые эпизоды скоро';
   $('story').innerHTML = `<div class="hero" style="--acc:${s.accent}"><img src="${s.poster}" alt=""><div class="sh"></div>
       <button class="ib back" id="st-back">←</button>
       <div class="in wrap"><div class="gen">${esc(s.genre)}</div><div class="nm2" style="font-family:${s.font}">${esc(s.title)}${s.sub ? `<small>${esc(s.sub.toUpperCase())}</small>` : ''}</div></div></div>
     <div class="wrap" style="--acc:${s.accent}">
-      <p class="pitch">${esc(s.pitch)}</p>
+      ${s.pitch ? `<p class="pitch">${esc(s.pitch)}</p>
       <div class="hook"><i>${STORY_ICON[s.id]}</i><span><b>${esc(s.hook)}</b><small>${esc(s.hookRu)}</small></span></div>
       <h3 class="sec">Персонажи</h3>
-      <div class="cast">${s.cast.map(([i, n, d]) => `<div><i>${i}</i><b>${esc(n)}</b><small>${esc(d)}</small></div>`).join('')}</div>
+      <div class="cast">${s.cast.map(([i, n, d]) => `<div><i>${i}</i><b>${esc(n)}</b><small>${esc(d)}</small></div>`).join('')}</div>` : ''}
       <h3 class="sec">${esc(s.season)}</h3>
       <div class="eps">${rows}</div>
+      ${IS_DEMO ? clubNote : ""}
     </div>
-    <div class="cta" style="--acc:${s.accent}"><button class="btn" id="st-play" ${st === 'open' || st === 'done' ? '' : 'disabled'}>${label}</button></div>`;
+    <div class="cta" style="--acc:${s.accent}"><button class="btn" id="st-play" ${st === 'soon' ? 'disabled' : ''}>${label}</button></div>`;
   $('st-back').onclick = () => { sfx('tap'); show('home'); };
-  $('story').querySelectorAll('[data-ep]').forEach(b => b.onclick = () => {
+  $('story').querySelectorAll('button[data-ep]').forEach(b => b.onclick = () => {
     const e = s.episodes.find(x => x.id === b.dataset.ep), es = epStatus(e);
     if (es === 'open' || (es === 'done' && e.load)) start(e);
     else player.toast('✍️ Этот эпизод ещё пишется', 2200);
   });
-  $('st-play').onclick = () => start(st === 'done' ? s.episodes.filter(e => e.load).pop() : next);
+  $('st-play').onclick = st === 'club' ? showClub : () => start(st === 'done' ? s.episodes.filter(e => e.load).pop() : next);
 }
 
 // ---------------------------------------------------------------- loading + playing
-const TIPS = ['🎧 Лучше в наушниках', '👆 Тапни по слову, чтобы увидеть перевод', '🔁 Слова вернутся в сюжете, когда придёт время их повторить', 'Кнопка RU переводит всю фразу. Попробуй сначала прочитать без перевода 😉', '🎬 Все готовые эпизоды сейчас доступны'];
+const TIPS = ['🎧 Лучше в наушниках', '👆 Тапни по слову, чтобы увидеть перевод', '🔁 Слова вернутся в сюжете, когда придёт время их повторить', 'Кнопка RU переводит всю фразу. Попробуй сначала прочитать без перевода 😉', IS_DEMO ? '🎬 В демо доступны две серии' : '🎬 Все готовые эпизоды сейчас доступны'];
 const renderRecovery = $('render-recovery');
 $('c').addEventListener('webglcontextlost', () => {
   if (document.body.classList.contains('playing') && !renderRecovery.open) renderRecovery.showModal();
@@ -120,6 +145,7 @@ renderRecovery.addEventListener('cancel', event => event.preventDefault());
 $('render-reload').onclick = () => location.reload();
 
 async function start(entry) {
+  if (!entry?.load) return;
   sfx('tap'); haptic('medium');
   const s = storyById(entry.story);
   const ld = $('loading');
@@ -147,7 +173,7 @@ async function start(entry) {
   go.onclick = () => {
     unlock(); ld.classList.add('hide');
     if (!S.placed && !S.level) S.placing = true;
-    player.play(mod, entry.story, { onExit: () => show(current === 'story' ? 'story' : 'home') }).catch(showError);
+    player.play(mod, entry.story, { onExit: () => show(current === 'story' ? 'story' : 'home'), onClub: IS_DEMO ? showClub : undefined }).catch(showError);
   };
 }
 
@@ -198,12 +224,12 @@ function renderProfile() {
     <div class="panel"><h4>Настройки</h4>
       <button class="tg" data-set="voice"><span>🗣️ Голоса персонажей<small>озвучка реплик</small></span><i class="sw ${S.voice ? 'on' : ''}"></i></button>
       <button class="tg" data-set="music"><span>🎵 Музыка<small>фоновая музыка в эпизодах</small></span><i class="sw ${S.music ? 'on' : ''}"></i></button>
-      <button class="tg" data-set="remind"><span>🔔 Напоминания от бота<small>раз в день вечером, не чаще</small></span><i class="sw ${S.remind ? 'on' : ''}"></i></button></div>
+      ${IS_DEMO ? '' : `<button class="tg" data-set="remind"><span>🔔 Напоминания от бота<small>раз в день вечером, не чаще</small></span><i class="sw ${S.remind ? 'on' : ''}"></i></button>`}</div>
     <a class="ghost" href="rights.html">Материалы и лицензии игры</a>
     <a class="ghost" href="privacy.html">Конфиденциальность и данные</a>
     <button class="ghost" id="pf-storage">Настроить сохранение прогресса</button>
     ${legacyCloud ? '<button class="ghost" id="pf-cloud-delete">Удалить старую копию из Telegram</button>' : ''}
-    <button class="ghost" id="pf-day">⏩ Тест: перемотать на следующий день</button>
+    ${IS_DEMO ? '' : '<button class="ghost" id="pf-day">⏩ Тест: перемотать на следующий день</button>'}
     <button class="ghost danger" id="pf-reset">Сбросить прогресс на устройстве</button>
   </div>`;
   const P = $('profile');
@@ -217,7 +243,7 @@ function renderProfile() {
     if (k === 'voice') voiceState.on = S.voice;
     renderProfile();
   });
-  $('pf-day').onclick = () => { skipDay(); player.toast(`⏩ Прошёл день. Пора повторить: <b>${dueWords().length}</b>`, 2000); renderProfile(); };
+  $('pf-day')?.addEventListener('click', () => { skipDay(); player.toast(`⏩ Прошёл день. Пора повторить: <b>${dueWords().length}</b>`, 2000); renderProfile(); });
   $('pf-storage').onclick = showProgressChoice;
   $('pf-cloud-delete')?.addEventListener('click', deleteLegacyCloud);
   $('pf-reset').onclick = async () => {
@@ -262,7 +288,7 @@ function intro() {
   const draw = () => {
     el.innerHTML = `<div class="bg">${STORIES.map(s => `<img src="${s.poster}" alt="">`).join('')}</div><div class="sh"></div>
       <div class="in"><h1>Choose your <span>story</span></h1>
-        <p>Четыре сериала на английском. Эпизоды по 10–15 минут, новые выходят регулярно.</p>
+        <p>${IS_DEMO ? "В демоверсии открыты первые серии про полярную станцию и музыкальную студию." : "Четыре сериала на английском. Эпизоды по 10–15 минут, новые выходят регулярно."}</p>
         <ul><li><i>👆</i>Если слово непонятно, тапни по нему</li><li><i>🎯</i>Уровень подберём сами по первым репликам</li><li><i>🔁</i>Новые слова снова встретятся в сюжете</li></ul>
         ${pickLevel ? `<div class="lvls">${LV.map(([k, n, d]) => `<button data-lv="${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>` : `<button class="btn pri" id="in-go">Выбрать историю</button><button class="lnk" id="in-lv">Я знаю свой уровень английского</button>`}
       </div>`;
