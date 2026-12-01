@@ -16,7 +16,7 @@ export const storyById = id => STORIES.find(s => s.id === id);
 export const episodeById = id => STORIES.flatMap(s => s.episodes).find(e => e.id === id);
 
 export function epStatus(ep) {
-  if (IS_DEMO && !ep.load) return 'club';
+  if (IS_DEMO && !ep?.load) return 'club';
   if (S.eps[ep.id]?.done) return 'done';
   return ep.load ? 'open' : 'soon';
 }

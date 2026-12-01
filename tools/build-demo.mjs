@@ -65,7 +65,7 @@ const demoCatalog = catalog.map(story => {
   return {
     ...story,
     ...(!publicStory ? { pitch: '', hook: '', hookRu: '', cast: [] } : {}),
-    episodes: story.episodes.map(([id, title, about]) => [id, title, DEMO_EPISODES.includes(id) ? about : '']),
+    episodes: story.episodes.filter(([id]) => DEMO_EPISODES.includes(id)),
   };
 });
 write('js/content/catalog-data.js', 'export const catalog = ' + JSON.stringify(demoCatalog, null, 2) + ';\n');

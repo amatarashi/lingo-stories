@@ -18,7 +18,7 @@ const haptic = (k = 'light') => tg?.HapticFeedback?.impactOccurred(k);
 const legacyCloud = tg?.initData ? tg.CloudStorage : null;
 const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? few : many; };
 const SCREENS = ['home', 'story', 'notes', 'profile'];
-const STATUS = { done: '✓ пройден', open: '▶ играть', soon: 'скоро', club: 'Доступно в клубе' };
+const STATUS = { done: '✓ пройден', open: '▶ играть', soon: 'скоро' };
 function showClub() {
   if (current !== 'story') show('story', storyId || 'a');
   $('club-info').scrollIntoView({ block: 'start' });
@@ -67,7 +67,7 @@ function storyCard(s) {
 function renderHome() {
   const due = dueWords().length, today = playedToday();
   $('home').innerHTML = `<div class="wrap">
-    <div class="hdr"><div class="logo2">rality</div>${streakChip()}<span class="chip">${LEVEL_NAME[S.level] || 'A?'}</span></div>
+    <div class="hdr"><div class="logo2">Rality</div>${streakChip()}<span class="chip">${LEVEL_NAME[S.level] || 'A?'}</span></div>
     ${IS_DEMO ? '<div class="today"><div class="t"><i>🎬</i><span><b>Две серии открыты бесплатно</b><br>Выбирай полярную станцию или историю в Камдене.</span></div></div>' : `<div class="today">
       <div class="t ${today ? 'ok' : ''}"><i>${today ? '✅' : '🎬'}</i><span>${today ? '<b>Сегодня ты уже играл(а)</b><br>можно продолжить' : '<b>Выбирай любой готовый эпизод</b><br>ограничений по дням пока нет'}</span></div>
       <div class="t"><i>🔁</i><span><b>${due ? `${due} ${plural(due, 'слово ждёт', 'слова ждут', 'слов ждут')}` : 'Повторять пока нечего'}</b><br>${due ? 'вернутся прямо в сюжете' : 'слова вернутся сами, когда придёт время'}</span></div>
@@ -105,11 +105,10 @@ function renderStory() {
   const s = storyById(storyId), next = storyNext(s), st = epStatus(next);
   const rows = s.episodes.map(e => {
     const es = epStatus(e), r = S.eps[e.id];
-    if (es === 'club') return `<div class="er locked" data-ep="${e.id}"><span class="no" aria-hidden="true">🔒</span><span class="tx"><b>${esc(e.title)}</b></span><span class="st">${STATUS.club}</span></div>`;
     return `<button class="er ${es}" data-ep="${e.id}"><span class="no">${es === 'done' ? '✓' : e.n}</span>
       <span class="tx"><b>${esc(e.title)}</b><small>${esc(e.about)}${r?.pct != null ? ` · без перевода ${r.pct}%` : ''}</small></span><span class="st">${STATUS[es]}</span></button>`;
   }).join('') + (IS_DEMO ? '' : '<div class="er soon"><span class="no">…</span><span class="tx"><b>Новые эпизоды скоро</b><small>сериал продолжается</small></span></div>');
-  const label = st === 'club' ? 'Узнать о клубе' : st === 'open' ? `▶ Играть: ${s.unit.toLowerCase()} ${next.n}` : st === 'done' ? '↻ Пройти последний ещё раз' : 'Новые эпизоды скоро';
+  const label = st === 'club' ? 'Узнать о клубе' : st === 'open' ? `▶ Играть: ${s.unit.toLowerCase()} ${next.n}` : st === 'done' ? (IS_DEMO ? '↻ Пройти ещё раз' : '↻ Пройти последний ещё раз') : 'Новые эпизоды скоро';
   $('story').innerHTML = `<div class="hero" style="--acc:${s.accent}"><img src="${s.poster}" alt=""><div class="sh"></div>
       <button class="ib back" id="st-back">←</button>
       <div class="in wrap"><div class="gen">${esc(s.genre)}</div><div class="nm2" style="font-family:${s.font}">${esc(s.title)}${s.sub ? `<small>${esc(s.sub.toUpperCase())}</small>` : ''}</div></div></div>
@@ -118,8 +117,7 @@ function renderStory() {
       <div class="hook"><i>${STORY_ICON[s.id]}</i><span><b>${esc(s.hook)}</b><small>${esc(s.hookRu)}</small></span></div>
       <h3 class="sec">Персонажи</h3>
       <div class="cast">${s.cast.map(([i, n, d]) => `<div><i>${i}</i><b>${esc(n)}</b><small>${esc(d)}</small></div>`).join('')}</div>` : ''}
-      <h3 class="sec">${esc(s.season)}</h3>
-      <div class="eps">${rows}</div>
+      ${rows ? `<h3 class="sec">${esc(s.season)}</h3><div class="eps">${rows}</div>` : ""}
       ${IS_DEMO ? clubNote : ""}
     </div>
     <div class="cta" style="--acc:${s.accent}"><button class="btn" id="st-play" ${st === 'soon' ? 'disabled' : ''}>${label}</button></div>`;
@@ -220,7 +218,13 @@ function renderProfile() {
       <p style="color:var(--muted);font-size:12.5px;margin:8px 0 0">За всё время: <b style="color:var(--amber)">${total == null ? '—' : total + '%'}</b> реплик без перевода</p></div>
     <div class="panel"><h4>Уровень текста</h4><div class="lvls">${LV.map(([k, n, d]) => `<button data-lv="${k}" class="${lvOn === k ? 'on' : ''}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
       <p style="color:var(--muted);font-size:12.5px;margin:10px 0 0">Сюжет одинаковый, меняется только язык. Сейчас: <b style="color:#fff">${LEVEL_NAME[S.level] || 'подберём по первым репликам'}</b></p></div>
-    <div class="panel"><h4>Сериалы</h4>${STORIES.map(s => { const d = storyDone(s); return `<div class="sp"><i>${STORY_ICON[s.id]}</i><span>${esc(s.title)}</span><span class="bar2"><i style="width:${d / s.episodes.length * 100}%;background:${s.accent}"></i></span><small>${d}/${s.episodes.length}</small></div>`; }).join('')}</div>
+    <div class="panel"><h4>Сериалы</h4>${STORIES.map(s => {
+      const total = s.episodes.length, done = storyDone(s);
+      const status = total
+        ? `<span class="bar2"><i style="width:${done / total * 100}%;background:${s.accent}"></i></span><small>${done}/${total}</small>`
+        : '<small class="sp-lock" role="img" aria-label="Доступно в клубе">🔒</small>';
+      return `<div class="sp" data-series="${s.id}"><i>${STORY_ICON[s.id]}</i><span>${esc(s.title)}</span>${status}</div>`;
+    }).join('')}</div>
     <div class="panel"><h4>Настройки</h4>
       <button class="tg" data-set="voice"><span>🗣️ Голоса персонажей<small>озвучка реплик</small></span><i class="sw ${S.voice ? 'on' : ''}"></i></button>
       <button class="tg" data-set="music"><span>🎵 Музыка<small>фоновая музыка в эпизодах</small></span><i class="sw ${S.music ? 'on' : ''}"></i></button>

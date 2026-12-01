@@ -1,6 +1,6 @@
 # Third-party notices / Сторонние материалы
 
-rality includes the third-party materials listed below. Story text, dialogue, posters, bot avatar, glossary and application code were created for this project. This notice records component provenance and does not itself establish exclusive rights to AI-assisted material or to any unlisted third-party inputs.
+Rality includes the third-party materials listed below. Story text, dialogue, posters, bot avatar, glossary and application code were created for this project. This notice records component provenance and does not itself establish exclusive rights to AI-assisted material or to any unlisted third-party inputs.
 
 В игре используются перечисленные ниже сторонние материалы. Сюжет, диалоги, постеры, аватарка бота, словарь и код приложения созданы для этого проекта. Этот перечень фиксирует происхождение компонентов, но сам по себе не доказывает исключительные права на материалы, созданные с помощью ИИ, или на неучтённые сторонние элементы.
 
@@ -93,7 +93,7 @@ The listed pack pages currently identify the packs as CC0. Quaternius also publi
 
 ### The Camden Cover Story characters assembled in VRoid Studio
 
-Kit, Leo, Ava, Dana, Sienna and the player character were made for rality with Claude Code in VRoid Studio 2.16.0. The models use base meshes, presets and texture layers provided by pixiv Inc. The game adapts Quaternius animations to their rigs and adds Dana’s glasses and Leo’s headphones through scene code. [VRoid Studio Guidelines](https://vroid.com/en/studio/guidelines).
+Kit, Leo, Ava, Dana, Sienna and the player character were made for Rality with Claude Code in VRoid Studio 2.16.0. The models use base meshes, presets and texture layers provided by pixiv Inc. The game adapts Quaternius animations to their rigs and adds Dana’s glasses and Leo’s headphones through scene code. [VRoid Studio Guidelines](https://vroid.com/en/studio/guidelines).
 
 The six game-ready GLBs were reproduced byte for byte from the local VRoid exports. All PNG layers recovered from the six editor projects matched images built into the local VRoid Studio installation. The mobile GLBs use the same exports and geometry with textures reduced to a maximum dimension of 512 pixels. The [asset record](docs/rights/backstage-cast.json) lists the checked files and hashes for both variants. Only game-ready GLBs are deployed. The original VRM files and their permission metadata remain in the local archive. The project uses the characters in the game according to the project owner’s request. No standalone avatar reuse license is granted by this notice.
 
@@ -101,7 +101,7 @@ The six game-ready GLBs were reproduced byte for byte from the local VRoid expor
 
 ## 3. Voices — generated with Kokoro-82M
 
-All voice lines in `assets/voice/*.mp3` were generated locally by the rality authors with the Kokoro-82M text-to-speech model. They are synthetic voices, not recordings of real people.
+All voice lines in `assets/voice/*.mp3` were generated locally by the Rality authors with the Kokoro-82M text-to-speech model. They are synthetic voices, not recordings of real people.
 
 - Model: Kokoro-82M by hexgrad — Apache License 2.0 — https://huggingface.co/hexgrad/Kokoro-82M (`kokoro-v1.0.onnx`, `voices-v1.0.bin`)
 - Voices used: bf_isabella, am_adam, af_nova, bm_george, bf_lily, bm_lewis, af_kore, af_sarah, am_puck, bm_daniel, bf_emma, bm_fable, bf_alice (some passed through an ffmpeg radio / echo filter)
