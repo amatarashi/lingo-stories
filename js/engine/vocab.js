@@ -1,8 +1,10 @@
 // Player state: words with hidden spaced repetition, streak with a weekly freeze, daily history, settings.
 // A word's next review: new → 1 day → 3 → 7 → 14 → 30 → 60. Understood without help when due → interval grows;
 // asked for translation → back to 1 day. Meeting the word again before it's due changes nothing (cramming doesn't count).
-const KEY = 'lingo-stories-v1';
-const SAVE_MODE = 'lingo-stories-progress-mode';
+import { IS_DEMO } from '../content/edition.js';
+
+const KEY = IS_DEMO ? 'rality-demo-v1' : 'lingo-stories-v1';
+const SAVE_MODE = IS_DEMO ? 'rality-demo-progress-mode' : 'lingo-stories-progress-mode';
 const DAY = 864e5;
 const INT = [1, 3, 7, 14, 30, 60];
 
