@@ -31,12 +31,12 @@ function storedMode() {
   } catch {}
   return null;
 }
-export let progressMode = storedMode();
+export let progressMode = storedMode() ?? 'local';
 let loadedLocalState = progressMode === 'local';
 export const S = loadedLocalState ? load() : fresh();
 
 export function save() {
-  if (progressMode !== 'local' || storedMode() !== 'local') return;
+  if (progressMode !== 'local' || storedMode() === 'session') return;
   S.t = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
 }
@@ -47,6 +47,7 @@ function replaceState(next) {
 
 export function setProgressMode(mode) {
   if (mode === 'local') {
+    const previousMode = storedMode();
     const saved = loadedLocalState ? null : load();
     const next = saved?.t ? saved : S;
     try {
@@ -54,7 +55,7 @@ export function setProgressMode(mode) {
       localStorage.setItem(KEY, JSON.stringify({ ...next, t: Date.now() }));
     } catch {
       try {
-        if (progressMode) localStorage.setItem(SAVE_MODE, progressMode);
+        if (previousMode) localStorage.setItem(SAVE_MODE, previousMode);
         else localStorage.removeItem(SAVE_MODE);
       } catch {}
       return false;
@@ -62,7 +63,7 @@ export function setProgressMode(mode) {
     if (next !== S) replaceState(next);
     loadedLocalState = true;
   } else {
-    try { localStorage.setItem(SAVE_MODE, 'session'); } catch {}
+    try { localStorage.setItem(SAVE_MODE, 'session'); } catch { return false; }
   }
   progressMode = mode;
   return true;

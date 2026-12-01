@@ -228,10 +228,11 @@ function renderProfile() {
     <div class="panel"><h4>Настройки</h4>
       <button class="tg" data-set="voice"><span>🗣️ Голоса персонажей<small>озвучка реплик</small></span><i class="sw ${S.voice ? 'on' : ''}"></i></button>
       <button class="tg" data-set="music"><span>🎵 Музыка<small>фоновая музыка в эпизодах</small></span><i class="sw ${S.music ? 'on' : ''}"></i></button>
+      <button class="tg" id="pf-storage" aria-pressed="${progressMode === 'local'}"><span>💾 Сохранять прогресс<small>на этом устройстве</small></span><i class="sw ${progressMode === 'local' ? 'on' : ''}"></i></button>
       ${IS_DEMO ? '' : `<button class="tg" data-set="remind"><span>🔔 Напоминания от бота<small>раз в день вечером, не чаще</small></span><i class="sw ${S.remind ? 'on' : ''}"></i></button>`}</div>
     <a class="ghost" href="rights.html">Материалы и лицензии игры</a>
     <a class="ghost" href="privacy.html">Конфиденциальность и данные</a>
-    <button class="ghost" id="pf-storage">Настроить сохранение прогресса</button>
+
     ${legacyCloud ? '<button class="ghost" id="pf-cloud-delete">Удалить старую копию из Telegram</button>' : ''}
     ${IS_DEMO ? '' : '<button class="ghost" id="pf-day">⏩ Тест: перемотать на следующий день</button>'}
     <button class="ghost danger" id="pf-reset">Сбросить прогресс на устройстве</button>
@@ -248,7 +249,16 @@ function renderProfile() {
     renderProfile();
   });
   $('pf-day')?.addEventListener('click', () => { skipDay(); player.toast(`⏩ Прошёл день. Пора повторить: <b>${dueWords().length}</b>`, 2000); renderProfile(); });
-  $('pf-storage').onclick = showProgressChoice;
+  $('pf-storage').onclick = () => {
+    const mode = progressMode === 'local' ? 'session' : 'local';
+    if (!setProgressMode(mode)) {
+      player.toast('Не удалось изменить настройку сохранения.');
+      return;
+    }
+    voiceState.on = S.voice;
+    renderProfile();
+    $('pf-storage').focus();
+  };
   $('pf-cloud-delete')?.addEventListener('click', deleteLegacyCloud);
   $('pf-reset').onclick = async () => {
     if (!await player.ask('<h2>Сбросить прогресс на устройстве?</h2><p>Слова, эпизоды, статистика и серия удалятся. Отменить нельзя.</p>', 'Сбросить', 'Отмена')) return;
@@ -310,31 +320,7 @@ function intro() {
 
 // ---------------------------------------------------------------- boot
 function boot() { if (!S.seenIntro) intro(); else show('home'); }
-const progressDialog = $('progress-choice');
-function showProgressChoice() {
-  $('progress-status').textContent = '';
-  progressDialog.showModal();
-}
-progressDialog.addEventListener('cancel', event => {
-  if (!progressMode) event.preventDefault();
-});
-progressDialog.querySelectorAll('[data-progress]').forEach(button => button.onclick = () => {
-  const starting = !progressMode;
-  const mode = button.dataset.progress;
-  if (mode !== progressMode && !setProgressMode(mode)) {
-    $('progress-status').textContent = 'Устройство не разрешило сохранить прогресс. Можно играть без сохранения.';
-    return;
-  }
-  progressDialog.close();
-  voiceState.on = S.voice;
-  if (starting) boot();
-  else {
-    renderProfile();
-    $('pf-storage').focus();
-  }
-});
-if (progressMode) boot();
-else showProgressChoice();
+boot();
 wordsReady.then(() => { if (current === 'notes') renderNotes(); });
 
 window.game = { S, player, show, skipDay, dayNum };
