@@ -1,4 +1,4 @@
-export const demoUrl = 'https://lingo-stories-play-demo.smilingquail1.chatgpt.site/';
+export const demoUrl = 'https://amatarashi.github.io/lingo-stories-demo/';
 export const welcome = 'Привет! Это демо Lingo Stories 🎮\n\nНачни с загадочного сигнала на полярной станции или проведи первый день в музыкальной студии Камдена. Обе серии бесплатны, а продолжения ждут в клубе.\n\nНажми «Играть», чтобы открыть демо 🤍';
 export const about = '🎮 Английский через сюжеты. Две бесплатные серии про полярную станцию и музыкальную студию в Камдене.';
 

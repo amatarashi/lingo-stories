@@ -1,5 +1,5 @@
 // Build a standalone public demo from just the episodes approved for delivery.
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -60,11 +60,6 @@ for (const file of files) {
   mkdirSync(path.dirname(target), { recursive: true });
   copyFileSync(source, target);
 }
-const privacy = readFileSync(path.join(root, 'privacy.html'), 'utf8')
-  .replace('GitHub Pages, Google Fonts и Telegram', 'OpenAI Sites, Google Fonts и Telegram')
-  .replace('https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub', 'https://openai.com/policies/privacy-policy/">OpenAI');
-write('privacy.html', privacy);
-
 const demoCatalog = catalog.map(story => {
   const publicStory = story.episodes.some(([id]) => DEMO_EPISODES.includes(id));
   return {
