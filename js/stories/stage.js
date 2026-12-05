@@ -362,6 +362,8 @@ export function createStage(canvas) {
       if (loc.markers[k]) continue;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: markerTex, depthTest: false, transparent: true, fog: false }));
       sp.scale.setScalar(0.42); sp.renderOrder = 10; sp.visible = false; loc.scene.add(sp);
+      // Clues can be attached to furniture before the scene's first render.
+      o.updateWorldMatrix(true, false);
       const b = new THREE.Box3().setFromObject(o); const c = b.getCenter(new THREE.Vector3());
       sp.position.set(c.x, b.max.y + 0.28, c.z); sp.userData.top = sp.position.clone(); sp.userData.mid = c.clone(); loc.markers[k] = sp;
     }
