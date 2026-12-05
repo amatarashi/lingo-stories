@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lingo Stories</title>
+  <script>
+    const game = new URL('/lingo-stories-play/', window.location.origin);
+    game.search = window.location.search;
+    game.hash = window.location.hash;
+    window.location.replace(game.href);
+  </script>
+</head>
+<body>
+  <a href="/lingo-stories-play/">Открыть полную игру</a>
+</body>
+</html>
