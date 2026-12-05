@@ -178,14 +178,14 @@ export function sfx(name) {
 let voice = null;
 function pickVoice() {
   const vs = speechSynthesis.getVoices();
-  voice = vs.find(v => /en-GB/i.test(v.lang) && /female|Sonia|Libby|Google UK English Female/i.test(v.name)) || vs.find(v => /en-GB/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
+  voice = vs.find(v => /^en-US$/i.test(v.lang)) || vs.find(v => /^en\b/i.test(v.lang)) || null;
 }
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 
 export function speak(text, rate = 0.92) {
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.rate = rate; if (voice) u.voice = voice;
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = rate; if (voice) u.voice = voice;
   if (rainGain && ctx) { rainGain.gain.setTargetAtTime(0.03, ctx.currentTime, 0.1); u.onend = () => rainGain.gain.setTargetAtTime(airVol(), ctx.currentTime, 0.4); }
   speechSynthesis.speak(u);
 }

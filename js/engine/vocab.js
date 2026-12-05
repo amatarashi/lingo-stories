@@ -10,9 +10,9 @@ const INT = [1, 3, 7, 14, 30, 60];
 
 const fresh = () => ({
   v: 1, t: 0, level: null, auto: true, placed: false, dayOffset: 0,
-  words: {}, stats: { lines: 0, clean: 0 }, hist: {}, eps: {},
+  words: {}, savedWords: {}, stats: { lines: 0, clean: 0 }, hist: {}, eps: {},
   streak: { days: 0, last: null, best: 0, freezeWeek: null, froze: null },
-  stories: {}, voice: true, music: true, remind: true, seenIntro: false,
+  stories: {}, voice: true, music: true, remind: true, seenIntro: false, seenTranslationTip: false,
 });
 function upgrade(s) {
   const f = fresh();
@@ -39,6 +39,15 @@ export function save() {
   if (progressMode !== 'local' || storedMode() === 'session') return;
   S.t = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+}
+export const savedWordKey = word => word.trim().toLowerCase().replaceAll('’', "'");
+export function saveWord(word, ru) {
+  S.savedWords[savedWordKey(word)] = { word, ru };
+  save();
+}
+export function removeSavedWord(key) {
+  delete S.savedWords[key];
+  save();
 }
 function replaceState(next) {
   for (const k of Object.keys(S)) delete S[k];

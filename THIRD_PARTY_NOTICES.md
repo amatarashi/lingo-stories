@@ -115,3 +115,9 @@ The model itself is not distributed with the game.
 Current official pack pages, software/font licenses and the Kokoro model card were archived in `docs/rights/licenses/`; `index.json` records URL, retrieval time and SHA-256. These snapshots record today's publication, not the original acquisition date or the identity of meshes obtained from mirrors. Voice-source hashes record the local files found now, not proof of which historical model version produced every MP3.
 
 Use `node tools/build-release.mjs` for distribution. It verifies the reviewed asset manifest and copies only game files, notices and required license evidence into `.runtime/release/`. Source models, retired files, trial portraits, development viewers and audit reports are excluded. Remaining document and clearance gaps are recorded in `docs/rights/implementation-status.md`; replacing the cast does not assert that every legal question is resolved.
+
+## 5. CMU Pronouncing Dictionary
+
+The word cards use a subset of the CMU Pronouncing Dictionary converted to IPA
+for US English. The source is [CMUdict, revision 74790861f652b15e4ac49015a90074ad62a27690](https://github.com/cmusphinx/cmudict/tree/74790861f652b15e4ac49015a90074ad62a27690).
+See the [CMUdict license](docs/rights/licenses/CMUdict-BSD.txt).

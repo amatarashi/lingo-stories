@@ -95,10 +95,14 @@ export default {
         ru: { a1: 'у тебя всё получится 💅 («u» = you)', a2: 'у тебя всё получится 💅 напиши потом!! («u» = you)', b1: 'всё получится, подруга 💅 потом расскажи всё!! («u» = you)' } },
       { reply: [
         { text: { a1: 'Thanks! 😊', a2: 'Thank u!! 🥹', b1: 'Thank u, ur the best 🥹' }, ru: 'Спасибо!! Ты лучшая 🥹', rel: { ava: 1 } },
-        { text: { a1: 'What is ngl?', a2: 'What does "ngl" mean? 😅', b1: 'Wait, what\'s "ngl"? 😅' }, ru: 'Подожди, а что такое «ngl»? 😅' },
+        { text: { a1: 'What is ngl?', a2: 'What does "ngl" mean? 😅', b1: 'Wait, what\'s "ngl"? 😅' }, ru: 'Подожди, а что такое «ngl»? 😅', ask: 'ngl' },
       ] },
-      { from: 'ava', text: { a1: 'ngl = not gonna lie 😂 good luck!', a2: 'ngl = not gonna lie 😂 good luck!!', b1: 'ngl = not gonna lie 😂 now go be iconic' },
-        ru: { a1: 'ngl = not gonna lie, «не буду врать» 😂 удачи!', a2: 'ngl = not gonna lie, «не буду врать» 😂 удачи!!', b1: 'ngl = not gonna lie, «не буду врать» 😂 а теперь иди и покори всех' } },
+      { from: 'ava', text: { a1: 'Good luck! 🍀', a2: 'Good luck!! 🍀', b1: 'Now go be iconic 💅' },
+        ru: { a1: 'Удачи! 🍀', a2: 'Удачи!! 🍀', b1: 'А теперь иди и покори всех 💅' },
+        explanation: { for: 'ngl',
+          text: { a1: 'ngl = not gonna lie 😂 good luck!', a2: 'ngl = not gonna lie 😂 good luck!!', b1: 'ngl = not gonna lie 😂 now go be iconic' },
+          ru: { a1: 'ngl значит «честно говоря» 😂 удачи!', a2: 'ngl значит «честно говоря» 😂 удачи!!', b1: 'ngl значит «честно говоря» 😂 а теперь иди и покори всех' },
+        } },
     ] },
 
     // ------------------------------------------------ the label: Dana's instructions, Sienna

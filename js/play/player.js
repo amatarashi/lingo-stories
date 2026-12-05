@@ -4,9 +4,11 @@ import { branchTarget, episodeProgress } from './progress.js';
 import { WRONG, HINT, RECALL_INTRO, RECALL_OK } from '../content/common.js';
 import { pick, parse, plain, trackedIn, LEVELS, LEVEL_NAME } from '../engine/text.js';
 import { lookup, registerWords, trackedInfo, trackedKeys } from '../engine/lex.js';
-import { S, save, meet, dueWords, mastery, MASTERY, daysUntil, countLine, markDay, finishEpisode } from '../engine/vocab.js';
+import { pronunciation } from '../engine/pronunciation.js';
+import { S, save, meet, dueWords, mastery, MASTERY, daysUntil, countLine, markDay, finishEpisode, savedWordKey, saveWord } from '../engine/vocab.js';
 import { unlock, startRain, startMusic, setMusic, setMood, ambience, duck, sfx, speak } from '../engine/sound.js';
 import { playLine, stopLine, voiceState } from '../engine/voice.js';
+import { renderSavedWords } from './saved-words.js';
 
 const tg = window.Telegram?.WebApp;
 const $ = id => document.getElementById(id);
@@ -79,17 +81,46 @@ $('b-voice').onclick = () => {
 let toastT;
 export function toast(html, ms = 1600) { const t = $('toast'); t.innerHTML = html; t.classList.remove('hide'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hide'), ms); }
 function hidePop() { $('pop').classList.add('hide'); document.querySelectorAll('.tk.hl').forEach(e => e.classList.remove('hl')); }
-document.addEventListener('pointerdown', e => { if (!e.target.closest('#pop') && !e.target.closest('.tk.w')) hidePop(); });
+let tapStart = null, nextLine = null;
+document.addEventListener('pointerdown', e => {
+  const outsideWord = !e.target.closest('#pop, .tk.w');
+  tapStart = { x: e.clientX, y: e.clientY, blocked: !e.isPrimary || e.button !== 0 || !$('pop').classList.contains('hide') };
+  if (outsideWord) hidePop();
+});
+document.addEventListener('pointermove', e => {
+  if (tapStart && Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 8) tapStart.blocked = true;
+});
+document.addEventListener('pointercancel', () => { if (tapStart) tapStart.blocked = true; });
+document.addEventListener('click', e => {
+  const blocked = tapStart?.blocked;
+  tapStart = null;
+  if (!nextLine || blocked || e.target.closest('button, a, .tk.w, #pop, .ov')) return;
+  if ($('phone').classList.contains('hide')) {
+    if (dlg.classList.contains('hidden') || !(e.target === $('c') || e.target.closest('#dlg'))) return;
+    if (document.querySelector('.ov:not(.hide), #render-recovery[open]')) return;
+  } else if (!e.target.closest('#phone') || e.target.closest('.bub, .ph-top')) return;
+  nextLine();
+});
 
 function showPop(el, tok) {
   const r = lookup(tok.s, tok.key);
   const p = $('pop'), w = tok.key && trackedInfo(tok.key);
   p.classList.toggle('over-card', !!el.closest('#card'));
   const st = r.key && S.words[r.key];
-  p.innerHTML = `<b>${esc(r.word)}</b><button data-say>🔊</button>
-    <div class="ru2">${r.ru ? esc(r.ru) : '<i>Нет в словаре. Нажми RU для перевода фразы</i>'}</div>
-    ${w ? `<span class="tag">${st ? MASTERY[mastery(st)] : '★ новое слово'} · в блокнот</span>` : ''}`;
-  p.querySelector('[data-say]').onclick = e => { e.stopPropagation(); speak(w ? w.form : tok.s); };
+  p.innerHTML = `<b>${esc(r.word)}</b><button type="button" class="word-audio" data-say aria-label="Послушать">🔊</button>
+    <div class="word-ipa">${esc(pronunciation(tok.s))}</div>
+    <div class="ru2">${r.ru ? esc(r.ru) : '<i>Нет в словаре. Нажми «Перевод», чтобы увидеть всю фразу.</i>'}</div>
+    ${w ? `<span class="tag">${st ? MASTERY[mastery(st)] : '★ новое слово'}</span>` : ''}
+    <button type="button" class="word-save"></button>`;
+  p.querySelector('[data-say]').onclick = () => speak(tok.s);
+  const saveButton = p.querySelector('.word-save');
+  const paintSaved = () => {
+    const saved = Object.hasOwn(S.savedWords, savedWordKey(tok.s));
+    saveButton.disabled = saved;
+    saveButton.textContent = saved ? '✓ В моих словах' : '＋ Сохранить слово';
+  };
+  saveButton.onclick = () => { saveWord(tok.s, r.ru); paintSaved(); };
+  paintSaved();
   p.classList.remove('hide');
   const b = el.getBoundingClientRect(), pw = p.offsetWidth, ph = p.offsetHeight;
   const box = el.closest('.box, .card');
@@ -148,6 +179,7 @@ function renderLine(line, instant = false, speed = 30) {
   ruBox.textContent = L(line.ru) || '';
   ruBox.classList.toggle('hide', !R.ruShown);
   $('b-ru').classList.toggle('on', R.ruShown);
+  $('b-ru').setAttribute('aria-expanded', R.ruShown);
   clearInterval(R.typing); R.typing = null;
   if (!instant) {
     let i = 0;
@@ -160,7 +192,8 @@ function renderLine(line, instant = false, speed = 30) {
 $('b-ru').onclick = e => {
   e.stopPropagation(); if (!R.line) return;
   R.ruShown = !R.ruShown; if (R.ruShown) { R.helped = true; R.ruUsed = true; }
-  ruBox.classList.toggle('hide', !R.ruShown); $('b-ru').classList.toggle('on', R.ruShown); sfx('tap');
+  ruBox.classList.toggle('hide', !R.ruShown); $('b-ru').classList.toggle('on', R.ruShown);
+  $('b-ru').setAttribute('aria-expanded', R.ruShown); sfx('tap');
   R.onRu?.();
 };
 $('b-say').onclick = e => { e.stopPropagation(); if (R.line) voice(R.line); };
@@ -215,12 +248,17 @@ function present(line, fill) {
     copyEl.scrollTop = 0;
     voice(line);
     renderLine(line, false, 26);
+    if (!fill && L(line.ru) && !S.seenTranslationTip) {
+      S.seenTranslationTip = true;
+      save();
+      toast('Кнопка «Перевод» показывает всю реплику. Нажми на слово, чтобы перевести только его.', 4800);
+    }
     let finished = false;
-    const done = v => { if (finished || run !== R.run) return; finished = true; boxEl.onclick = null; stopLine(); clearSpeaking(line.who); finishLine(); resolve(v); };
+    const done = v => { if (finished || run !== R.run) return; finished = true; nextLine = null; boxEl.onclick = null; stopLine(); clearSpeaking(line.who); finishLine(); resolve(v); };
     if (fill) { fill(acts, done); boxEl.onclick = () => finishTyping(); }
     else {
       R.onTyped = () => more.classList.remove('hide');
-      boxEl.onclick = e => { if (e.target.closest('button')) return; if (finishTyping()) return; sfx('next'); done(); };
+      nextLine = () => { if (finishTyping()) return; sfx('next'); done(); };
     }
   });
 }
@@ -250,12 +288,16 @@ function openClue(k) {
     const card = $('card'), el = card.firstElementChild;
     el.innerHTML = `<div class="icon">${c.icon}</div><h2>${esc(c.title)}</h2>${c.doc ? `<div class="doc">${esc(c.doc)}</div>` : ''}
       <div class="txt"></div><div class="ru hide"></div>
-      <div class="row"><button class="btn" id="cl-ru" style="flex:none">RU</button><button class="btn" id="cl-say" style="flex:none">🔊</button><button class="btn pri" id="cl-ok">${R.found.has(k) ? 'Закрыть' : ep.clueOk || 'В досье ✓'}</button></div>`;
+      <div class="row"><button class="btn" id="cl-ru" style="flex:none" aria-label="Перевод всей улики" aria-expanded="false">Перевод</button><button class="btn" id="cl-say" style="flex:none">🔊</button><button class="btn pri" id="cl-ok">${R.found.has(k) ? 'Закрыть' : ep.clueOk || 'В досье ✓'}</button></div>`;
     const line = { who: 'narr', text: c.text, ru: c.ru };
     R.line = line; R.helped = false; R.ruUsed = false; R.tapped = new Set();
     renderTokens(el.querySelector('.txt'), L(c.text), { onTap: lineHelped });
     el.querySelector('.ru').textContent = L(c.ru);
-    el.querySelector('#cl-ru').onclick = () => { R.helped = true; R.ruUsed = true; el.querySelector('.ru').classList.toggle('hide'); };
+    el.querySelector('#cl-ru').onclick = e => {
+      R.helped = true;
+      R.ruUsed = true;
+      e.currentTarget.setAttribute('aria-expanded', !el.querySelector('.ru').classList.toggle('hide'));
+    };
     el.querySelector('#cl-say').onclick = () => playLine(ep.chars.narr.voice, L(c.text));
     el.querySelector('#cl-ok').onclick = () => {
       stopLine();
@@ -445,7 +487,11 @@ async function chatBeat(b, advance) {
   ph.classList.remove('hide');
   const msgs = ph.querySelector('.ph-msgs'), foot = ph.querySelector('.ph-foot');
   const scroll = () => { msgs.scrollTop = msgs.scrollHeight; };
-  for (const m of b.msgs) {
+  let explanationRequested;
+  for (const message of b.msgs) {
+    const m = message.explanation && message.explanation.for === explanationRequested
+      ? { ...message, ...message.explanation }
+      : message;
     if (m.from) {
       const typing = document.createElement('div'); typing.className = 'bub in typing'; typing.innerHTML = '<i></i><i></i><i></i>';
       msgs.appendChild(typing); scroll(); await sleep(850);
@@ -453,12 +499,30 @@ async function chatBeat(b, advance) {
       typing.remove();
       R.line = { who: m.from, text: m.text, ru: m.ru }; R.helped = false; R.ruUsed = false; R.tapped = new Set();
       const d = document.createElement('div'); d.className = 'bub in';
-      const t = document.createElement('div'); renderTokens(t, L(m.text), { onTap: lineHelped });
+      const currentMessage = R.line;
+      const t = document.createElement('div');
+      renderTokens(t, L(m.text), { onTap: tok => { if (R.line === currentMessage) lineHelped(tok); } });
       const ru = document.createElement('div'); ru.className = 'bru hide'; ru.textContent = L(m.ru) || '';
-      const rb = document.createElement('button'); rb.className = 'rb'; rb.textContent = 'RU';
-      rb.onclick = e => { e.stopPropagation(); ru.classList.toggle('hide'); if (R.line && R.line.text === m.text) { R.helped = true; R.ruUsed = true; } };
+      const rb = document.createElement('button'); rb.className = 'rb'; rb.textContent = 'Перевод';
+      rb.setAttribute('aria-label', 'Перевод всего сообщения');
+      rb.setAttribute('aria-expanded', 'false');
+      rb.onclick = e => {
+        e.stopPropagation();
+        const shown = !ru.classList.toggle('hide');
+        rb.setAttribute('aria-expanded', shown);
+        if (shown && R.line === currentMessage) { R.helped = true; R.ruUsed = true; }
+      };
       d.append(t, ru, rb); msgs.appendChild(d); scroll(); sfx('beep'); haptic();
-      await new Promise(res => { foot.innerHTML = '<button class="btn pri">Дальше ▸</button>'; foot.firstChild.onclick = () => { foot.replaceChildren(); sfx('next'); res(); }; });
+      await new Promise(res => {
+        foot.innerHTML = '<button class="btn pri">Дальше ▸</button>';
+        nextLine = foot.firstChild.onclick = () => {
+          nextLine = null;
+          hidePop();
+          foot.replaceChildren();
+          sfx('next');
+          res();
+        };
+      });
       if (run !== R.run) return;
       finishLine();
     } else if (m.reply) {
@@ -469,6 +533,7 @@ async function chatBeat(b, advance) {
       if (run !== R.run) return;
       foot.innerHTML = '';
       const d = document.createElement('div'); d.className = 'bub out'; d.textContent = plain(L(pick.text)); msgs.appendChild(d); scroll();
+      explanationRequested = pick.ask;
       applyChoice(pick);
       await sleep(500);
       if (run !== R.run) return;
@@ -695,17 +760,18 @@ function notebook(tab = 'words') {
   const words = Object.keys(ep.words).filter(k => S.words[k]);
   const wordsHtml = words.length ? words.map(k => {
     const info = trackedInfo(k), w = S.words[k], d = daysUntil(w);
-    return `<div class="wd"><div><b>${esc(info.form)}</b> <button data-say="${esc(info.form)}">🔊</button><div>${esc(info.ru)}</div><div class="ex">«${esc(info.cloze.text.replace('___', info.form))}»</div></div>
+    return `<div class="wd"><div><b>${esc(info.form)}</b> <button data-say="${esc(info.form)}">🔊</button><div class="word-ipa">${esc(pronunciation(info.form))}</div><div>${esc(info.ru)}</div><div class="ex">«${esc(info.cloze.text.replace('___', info.form))}»</div></div>
       <div class="m">${MASTERY[mastery(w)]}<small>${d ? `повтор через ${d} дн.` : 'пора повторить'}</small></div></div>`;
   }).join('') : '<div class="empty">Подчёркнутые <span style="border-bottom:2px dotted var(--amber)">вот так</span> слова попадут сюда сами.</div>';
   const ev = R.found.size ? [...R.found].map(k => `<div class="ev"><span class="i">${ep.clues[k].icon}</span><span><b>${esc(ep.clues[k].title)}</b><br><small style="color:var(--muted)">${esc(plain(L(ep.clues[k].text)))}</small></span></div>`).join('') : '<div class="empty">Улик пока нет</div>';
-  el.innerHTML = `<div class="hd"><h2>${tab === 'words' ? '📓 Case notes' : '🗂️ Dossier'}</h2><button class="ib" id="nb-x">✕</button></div>
-    <div class="tabs"><button data-t="words" class="${tab === 'words' ? 'on' : ''}">Слова эпизода · ${words.length}</button><button data-t="ev" class="${tab === 'ev' ? 'on' : ''}">Улики · ${R.found.size}</button></div>
-    <div class="bd">${tab === 'words' ? wordsHtml : ev}</div>`;
+  el.innerHTML = `<div class="hd"><h2>${tab === 'ev' ? '🗂️ Dossier' : '📓 Case notes'}</h2><button class="ib" id="nb-x">✕</button></div>
+    <div class="tabs"><button data-t="words" class="${tab === 'words' ? 'on' : ''}">Слова эпизода · ${words.length}</button><button data-t="saved" class="${tab === 'saved' ? 'on' : ''}">Мои слова · ${Object.keys(S.savedWords).length}</button><button data-t="ev" class="${tab === 'ev' ? 'on' : ''}">Улики · ${R.found.size}</button></div>
+    <div class="bd">${tab === 'words' ? wordsHtml : tab === 'ev' ? ev : ''}</div>`;
   ov.classList.remove('hide');
   el.querySelector('#nb-x').onclick = () => ov.classList.add('hide');
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => notebook(b.dataset.t));
   el.querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(b.dataset.say));
+  if (tab === 'saved') renderSavedWords(el.querySelector('.bd'), () => notebook('saved'));
 }
 $('b-note').onclick = () => { sfx('tap'); notebook('words'); };
 $('b-ev').onclick = () => { sfx('tap'); notebook('ev'); };
@@ -742,6 +808,7 @@ function finish() {
 
 function exit(completed = false) {
   R.run++; stopLine(); duck(false); ambience(false); hidePop(); clearInterval(R.typing);
+  nextLine = null;
   for (const id of ['card', 'sheet', 'sum', 'ask', 'recap', 'caption', 'stamp', 'phone']) $(id).classList.add('hide');
   $('veil').className = '';
   document.body.classList.remove('flashback');

@@ -7,6 +7,8 @@ import { unlock, sfx, speak } from './engine/sound.js';
 import { voiceState } from './engine/voice.js';
 import { LEVEL_NAME } from './engine/text.js';
 import * as player from './play/player.js';
+import { pronunciation } from './engine/pronunciation.js';
+import { renderSavedWords } from './play/saved-words.js';
 
 const tg = window.Telegram?.WebApp;
 const backButton = tg?.initData ? tg.BackButton : null;
@@ -131,7 +133,7 @@ function renderStory() {
 }
 
 // ---------------------------------------------------------------- loading + playing
-const TIPS = ['🎧 Лучше в наушниках', '👆 Тапни по слову, чтобы увидеть перевод', '🔁 Слова вернутся в сюжете, когда придёт время их повторить', 'Кнопка RU переводит всю фразу. Попробуй сначала прочитать без перевода 😉', IS_DEMO ? '🎬 В демо доступны две серии' : '🎬 Все готовые эпизоды сейчас доступны'];
+const TIPS = ['🎧 Лучше в наушниках', '👆 Тапни по слову, чтобы увидеть перевод', '🔁 Слова вернутся в сюжете, когда придёт время их повторить', 'Кнопка «Перевод» показывает всю реплику', IS_DEMO ? '🎬 В демо доступны две серии' : '🎬 Все готовые эпизоды сейчас доступны'];
 const renderRecovery = $('render-recovery');
 $('c').addEventListener('webglcontextlost', () => {
   if (document.body.classList.contains('playing') && !renderRecovery.open) renderRecovery.showModal();
@@ -183,19 +185,21 @@ function renderNotes() {
   for (const s of STORIES) by[s.id] = ([k, w]) => (epOfWord[k]?.story || w.src?.[0]?.toLowerCase()) === s.id;
   const list = all.filter(by[nbFilter] || by.all).sort((a, b) => b[1].last - a[1].last);
   const counts = {}; for (const f in by) counts[f] = all.filter(by[f]).length;
-  const flt = [['all', 'Все'], ['due', '🔁 Повторить'], ['hard', '😬 Сложные'], ...STORIES.map(s => [s.id, `${STORY_ICON[s.id]} ${s.title}`])];
+  counts.saved = Object.keys(S.savedWords).length;
+  const flt = [['all', 'Все'], ['saved', 'Мои слова'], ['due', '🔁 Повторить'], ['hard', '😬 Сложные'], ...STORIES.map(s => [s.id, `${STORY_ICON[s.id]} ${s.title}`])];
   $('notes').innerHTML = `<div class="wrap">
     <div class="ttl">📓 Блокнот</div><p class="sub2">Слова и фразы из всех историй. Они снова встретятся в сюжете.</p>
     <div class="flt">${flt.map(([k, n]) => `<button data-f="${k}" class="${nbFilter === k ? 'on' : ''}">${n} · ${counts[k] ?? 0}</button>`).join('')}</div>
-    <div class="wl">${list.length ? list.map(([k, w]) => {
+    <div class="wl">${nbFilter === 'saved' ? '' : list.length ? list.map(([k, w]) => {
       const info = trackedInfo(k), d = daysUntil(w), e = epOfWord[k], s = e && storyById(e.story);
-      return `<div class="wd"><div><b>${esc(info.form)}</b> <button data-say="${esc(info.form)}">🔊</button><div>${esc(info.ru)}</div>
+      return `<div class="wd"><div><b>${esc(info.form)}</b> <button data-say="${esc(info.form)}">🔊</button><div class="word-ipa">${esc(pronunciation(info.form))}</div><div>${esc(info.ru)}</div>
         ${info.cloze ? `<div class="ex">«${esc(info.cloze.text.replace('___', info.form))}»</div>` : ''}${s ? `<span class="src">${STORY_ICON[s.id]} ${esc(s.title)}, ${s.unit.toLowerCase()} ${e.n}</span>` : ''}</div>
         <div class="m">${MASTERY[mastery(w)]}<small>${d ? `повтор через ${d} дн.` : 'пора повторить'}</small></div></div>`;
     }).join('') : `<div class="empty">${all.length ? 'Здесь пусто. Попробуй другой фильтр.' : 'Пока пусто. Подчёркнутые <span style="border-bottom:2px dotted var(--amber)">вот так</span> слова из историй попадут сюда сами.'}</div>`}</div>
   </div>`;
   $('notes').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { nbFilter = b.dataset.f; sfx('tap'); renderNotes(); });
   $('notes').querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(b.dataset.say));
+  if (nbFilter === 'saved') renderSavedWords($('notes').querySelector('.wl'), renderNotes);
 }
 
 // ---------------------------------------------------------------- profile
