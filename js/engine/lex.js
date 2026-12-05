@@ -1,5 +1,16 @@
 // Tap-to-translate dictionary: base forms + a tiny lemmatizer. Tracked words come from episodes.
 const G = {
+  ahead: 'впереди', approach: 'приближаться', breaking: 'прерывается, трещит',
+  cabinet: 'шкаф', colour: 'цвет', confirm: 'подтвердить', damage: 'повредить',
+  detail: 'деталь', disappear: 'исчезать', else: 'ещё, другой', fallen: 'упавший',
+  farther: 'дальше', felt: 'почувствовал', ground: 'земля, поверхность', group: 'группа',
+  helicopter: 'вертолёт', hidden: 'спрятанный, потайной', knock: 'стучать, стук',
+  land: 'приземляться', landing: 'посадка', latch: 'защёлка', leg: 'нога, ножка',
+  lift: 'поднять', myself: 'сам, себя', pad: 'площадка', pilot: 'пилот',
+  repeat: 'повторять', rescue: 'спасение, спасать', row: 'ряд',
+  sight: 'поле зрения, вид', slide: 'скользить, сдвигаться', stairs: 'лестница, ступени',
+  third: 'третий', threshold: 'порог', understood: 'понял', vehicle: 'транспорт',
+  visible: 'видимый', warn: 'предупреждать', weather: 'погода', whenever: 'всякий раз, когда',
   "address": "адрес", "annex": "пристройка; дополнительный корпус", "approved": "одобрил; утверждённый",
   "artwork": "оформление; обложка", "audio": "звук; аудио", "audit": "проверка, аудит",
   "barely": "едва", "bears": "несёт; содержит", "change": "изменение; менять",

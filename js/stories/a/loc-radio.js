@@ -5,6 +5,7 @@ import { toon, toonMap, canvasTex, glow, MOBILE } from '../stage.js';
 
 export function buildRadio(ctx) {
   const { THREE, L, scene, statics, add, place, box, cyl } = ctx;
+  const discovery = ctx.mood === 'discovery';
   scene.background = new THREE.Color('#05070d');
   scene.fog = new THREE.Fog('#0b1220', 9, 26);
   const W = 6, D = 5, H = 2.7, backZ = -D / 2, leftX = -W / 2, rightX = W / 2;
@@ -179,6 +180,19 @@ export function buildRadio(ctx) {
   add(box(0.01, 1.7, 0.46), toon('#3f5566'), 0.285, 0.92, 0, locker);
   for (const y of [1.6, 1.52, 1.44]) add(box(0.005, 0.03, 0.3), toon('#2c3c48'), 0.29, y, 0, locker);
   C.locker = locker;
+  let lockerMoved = false, hatchOpen = false;
+  let hatch;
+  if (discovery) {
+    const recess = toon('#101c25'), hatchMat = toon('#344955'), fastener = toon('#d3a265');
+    add(box(.045, 2.03, .86), recess, leftX + .046, 1.02, -1.58);
+    hatch = new THREE.Group();
+    hatch.position.set(leftX + .083, 0, -1.93);
+    scene.add(hatch);
+    add(box(.055, 1.95, .7), hatchMat, 0, 1.00, .35, hatch);
+    L.clues.hiddenHatch = add(box(.12, .12, .25), fastener, .077, 1.16, .6, hatch);
+    for (const y of [.23, 1.82]) add(box(.09, .052, .7), fastener, .035, y, .35, hatch);
+    L.clues.fallenBook = add(box(.16, .031, .22), toon('#724f36'), leftX + .78, .033, -1.39);
+  }
   // table with the log book and a frozen mug
   const T = { x: -1.3, z: -0.35, top: 0.76 };
   add(box(1.1, 0.05, 0.66), toon('#6b7480'), T.x, T.top, T.z);
@@ -260,6 +274,11 @@ export function buildRadio(ctx) {
     // a replay starts from the same room: shutter up, heater off, radio dark
     reset: ({ warmedRoom = false } = {}) => {
       Object.assign(state, initial);
+      if (discovery) {
+        lockerMoved = hatchOpen = false;
+        locker.position.z = -1.55;
+        hatch.rotation.y = 0;
+      }
       if (warmedRoom) {
         state.shutter = state.shutterGoal = 1;
         state.heat = state.heatGoal = 1;
@@ -285,6 +304,8 @@ export function buildRadio(ctx) {
       if (k === 'knob') L.fx.channel(3);
       if (k === 'shutter') state.shutterGoal = 1;
       if (k === 'heater') { state.heatGoal = 1; heatLed.material.color.set('#ff8a2a'); }
+      if (discovery && k === 'locker') lockerMoved = true;
+      if (discovery && k === 'hiddenHatch') hatchOpen = true;
     },
   };
   let acc = 0;
@@ -305,6 +326,10 @@ export function buildRadio(ctx) {
     state.shutter += (state.shutterGoal - state.shutter) * k * 0.6; slats.scale.y = state.shutter;
     state.knob += (state.knobGoal - state.knob) * k; knob.rotation.z = state.knob;
     state.stick += (state.stickGoal - state.stick) * k; stick.rotation.x = state.stick;
+    if (discovery) {
+      locker.position.z += ((lockerMoved ? -.54 : -1.55) - locker.position.z) * k;
+      hatch.rotation.y += ((hatchOpen ? 1.35 : 0) - hatch.rotation.y) * k;
+    }
   });
 
   // ------------------------------------------------ shots (no people in the room: you are the camera)
@@ -336,4 +361,8 @@ export function buildRadio(ctx) {
     green: () => L.shots.console(), red: () => L.shots.console(), knob: () => L.shots.console(), lever: () => L.shots.console(),
     shutter: () => L.shots.room2(), heater: () => L.shots.room2(), locker: () => L.shots.room2(),
   };
+  if (discovery) {
+    L.shots.discovery = () => ({ pos: [-.74, 1.62, -.08], at: [-2.7, .74, -1.54], fov: 63, fixed: true });
+    L.shots.fallenBook = L.shots.discovery;
+  }
 }

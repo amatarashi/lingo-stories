@@ -26,7 +26,12 @@ const getStage = () => stageP ||= import('../stories/stage.js').then(m => m.crea
   throw error;
 });
 const STORY = {
-  a: { mood: 'arctic', locs: { radio: async () => (await import('../stories/a/loc-radio.js')).buildRadio, generator: async () => (await import('../stories/a/loc-generator.js')).buildGenerator } },
+  a: { mood: 'arctic', locs: {
+    radio: async () => (await import('../stories/a/loc-radio.js')).buildRadio,
+    generator: async () => (await import('../stories/a/loc-generator.js')).buildGenerator,
+    entry: async () => (await import('../stories/a/loc-entry.js')).buildEntry,
+    stairs: async () => (await import('../stories/a/loc-entry.js')).buildStairs,
+  } },
   c: { mood: 'coast', locs: {
     platform: async () => (await import('../stories/c/loc-platform.js')).buildPlatform,
     puffin: async () => (await import('../stories/c/loc-puffin.js')).buildPuffin,
@@ -551,12 +556,16 @@ async function fxBeat(b) {
   if (b.fx === 'clear') { veil.className = ''; return; }
   if (b.fx === 'eyes') { dlg.classList.add('hidden'); veil.className = 'eyes'; await sleep(2600); veil.className = ''; return; }
   if (b.fx === 'static') { sfx('static'); veil.className = ''; void veil.offsetWidth; veil.className = 'static'; setTimeout(() => { if (veil.className === 'static') veil.className = ''; }, 900); return; }
+  if (b.fx === 'quiet' || b.fx === 'restore-music') {
+    setMusic(b.fx === 'restore-music' && S.music);
+    return;
+  }
   if (b.fx === 'shake') { world.shake(0.4); haptic('heavy'); return; }
   if (b.fx === 'alarm' && b.v) sfx('alarm');
   if (b.fx === 'lights' && b.v === 'off') sfx('hum');
   if (b.fx === 'channel') sfx('click');
   world.fx(b.fx, b.v);
-  const cueDuration = { demo: 1550, 'second-take': 1550, knocks: 650, 'window-light': 5900 }[b.fx];
+  const cueDuration = { demo: 1550, 'second-take': 1550, knocks: 650, 'door-knocks': 1950, 'window-light': 5900 }[b.fx];
   if (cueDuration) {
     sfx(b.fx);
     await sleep(cueDuration);

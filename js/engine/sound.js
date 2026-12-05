@@ -143,6 +143,12 @@ export function sfx(name) {
         tone(405, .047, { type: 'sine', vol: .035, slide: .71, at });
       });
       break;
+    case 'door-knocks':
+      [0, .62, 1.53].forEach((at, i) => {
+        tone(92, .16, { type: 'triangle', vol: i === 0 ? .045 : .13, slide: .54, at });
+        tone(265, .06, { type: 'sine', vol: .034, slide: .66, at });
+      });
+      break;
     case 'window-light': {
       const melody = [57, 64, 60, 67, 65, 64, 60, 62, 57, 60, 64, 60, 55, 57];
       const beats = [0, 1, 3.5, 4.5, 6, 7.5, 8.5, 9.5, 11.5, 13, 14, 15, 16, 17.5];
