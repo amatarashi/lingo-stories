@@ -410,7 +410,7 @@ export function createStage(canvas) {
       tick();
     }
     mergeStatics(scene, statics);
-    if (L.cinematic) {
+    if (L.cinematic && !L.cameraBounds) {
       const castRoots = new Set(Object.values(L.chars).flatMap(ch => [ch.o, ch.shadow]));
       L.cameraSolids = [];
       scene.traverse(o => {
@@ -444,21 +444,23 @@ export function createStage(canvas) {
     previousFrame.hidden = true;
     view.resolve();
   }
-  function dissolveView(commit) {
+  function dissolveView(commit, fast = false) {
     endView();
     if (reduceMotion.matches || renderer.getContext().isContextLost()) { commit(); return; }
     fade.style.opacity = '0';
-    previousFrame.width = canvas.width;
-    previousFrame.height = canvas.height;
+    previousFrame.width = fast ? canvas.clientWidth : canvas.width;
+    previousFrame.height = fast ? canvas.clientHeight : canvas.height;
     const picture = previousFrame.getContext('2d');
     if (!picture) { commit(); return; }
     renderer.render(loc.scene, camera);
-    picture.drawImage(canvas, 0, 0);
+    picture.drawImage(canvas, 0, 0, previousFrame.width, previousFrame.height);
     commit();
-    renderer.render(loc.scene, camera);
+    if (!fast) renderer.render(loc.scene, camera);
     previousFrame.hidden = false;
     return new Promise(resolve => {
-      const animation = previousFrame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'ease-in-out', fill: 'forwards' });
+      const animation = previousFrame.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: fast ? 215 : 650, easing: fast ? 'ease-out' : 'ease-in-out', fill: 'forwards',
+      });
       const view = { animation, resolve };
       viewTransition = view;
       animation.finished.then(() => endView(view), () => endView(view));
@@ -482,7 +484,7 @@ export function createStage(canvas) {
       shot(startShot, true);
     }
     if (loc && !instant && (L.cinematic || loc.cinematic)) {
-      await dissolveView(switchLocation);
+      await dissolveView(switchLocation, L.fastCamera || loc.fastCamera);
       return;
     }
     if (loc && !instant) { fade.style.opacity = '1'; await new Promise(r => setTimeout(r, 480)); }
@@ -543,6 +545,7 @@ export function createStage(canvas) {
   // Check a corridor around the lens and the space occupied by the cast
   // before moving between two authored shots.
   const cameraRay = new THREE.Raycaster();
+  const cameraIntersection = new THREE.Vector3();
   function clearCameraPath(from, to) {
     const direction = to.clone().sub(from);
     const length = direction.length();
@@ -559,11 +562,15 @@ export function createStage(canvas) {
     }
     const side = new THREE.Vector3(-direction.z, 0, direction.x).normalize().multiplyScalar(.14);
     direction.divideScalar(length);
-    loc.scene.updateMatrixWorld(true);
     cameraRay.near = .012; cameraRay.far = length;
+    if (!loc.cameraBounds) loc.scene.updateMatrixWorld(true);
     for (const offset of [-1, 0, 1]) {
       cameraRay.set(from.clone().addScaledVector(side, offset), direction);
-      if (cameraRay.intersectObjects(loc.cameraSolids, false).length) return false;
+      if (loc.cameraBounds) {
+        const ray = cameraRay.ray;
+        if (loc.cameraBounds.some(bounds => bounds.containsPoint(ray.origin) ||
+            (ray.intersectBox(bounds, cameraIntersection) !== null && ray.origin.distanceToSquared(cameraIntersection) < length * length))) return false;
+      } else if (cameraRay.intersectObjects(loc.cameraSolids, false).length) return false;
     }
     return true;
   }
@@ -592,10 +599,16 @@ export function createStage(canvas) {
     if (reduceMotion.matches) { settle(); return; }
     const from = camera.position.clone();
     const to = goal.pos.clone().add(new THREE.Vector3(panGoal, 0, 0));
-    if (!clearCameraPath(from, to)) return dissolveView(settle);
     const finalCamera = camera.clone();
     finalCamera.position.copy(goal.pos); aimCamera(finalCamera, goal.at, panGoal);
-    const duration = THREE.MathUtils.clamp(540 + from.distanceTo(to) * 145, 540, 1200);
+    const distance = from.distanceTo(to);
+    // A wide swing in a small set can put a wall in frame even when the lens path is clear.
+    if ((loc.fastCamera && (distance > 4 || camera.quaternion.angleTo(finalCamera.quaternion) > 1.15)) || !clearCameraPath(from, to)) {
+      return dissolveView(settle, loc.fastCamera);
+    }
+    const duration = loc.fastCamera
+      ? THREE.MathUtils.clamp(245 + distance * 48, 245, 440)
+      : THREE.MathUtils.clamp(540 + distance * 145, 540, 1200);
     return new Promise(resolve => {
       viewTransition = {
         resolve, start: performance.now(), duration, from, to,
@@ -750,29 +763,32 @@ export function createStage(canvas) {
     if (fps < 28 && ratio > lowDpr) { ratio = Math.max(lowDpr, ratio - 0.25); renderer.setPixelRatio(ratio); resize(); }
     else if (fps > 52 && ratio < topDpr) { ratio = Math.min(topDpr, ratio + 0.25); renderer.setPixelRatio(ratio); resize(); }
   }
-  let budgeted = false;
+  let budgeted = false, budgetFast = false;
   function updateRenderBudget() {
     const next = MOBILE && !!loc?.mobileBudget;
-    if (next === budgeted) return;
+    const fast = next && !!loc.fastCamera;
+    if (next === budgeted && fast === budgetFast) return;
     budgeted = next;
+    budgetFast = fast;
     frames = acc = 0;
-    renderer.setPixelRatio(budgeted ? Math.min(topDpr, 1.65) : ratio);
+    renderer.setPixelRatio(budgeted ? Math.min(topDpr, fast ? 1.5 : 1.65) : ratio);
     resize();
   }
-  const clock = new THREE.Clock(); let t = 0, paused = false, lastFrame = 0;
+  let t = 0, paused = false, lastFrame = 0;
   renderer.setAnimationLoop(now => {
     if (document.hidden || paused || !loc || renderer.getContext().isContextLost()) return;
     if (budgeted && now - lastFrame < 1000 / 30 - 2) return;
+    const elapsed = lastFrame ? Math.min(.25, (now - lastFrame) / 1000) : 1 / 60;
     lastFrame = now;
-    const dt = Math.min(0.05, clock.getDelta()); t += dt;
-    if (!budgeted) adapt(dt);
+    const dt = Math.min(.05, elapsed); t += dt;
+    if (!budgeted) adapt(elapsed);
     else {
-      acc += dt;
+      acc += elapsed;
       frames++;
       if (acc >= 2) {
         const previous = renderer.getPixelRatio();
         const fps = frames / acc;
-        const next = fps < 24 ? Math.max(Math.min(topDpr, 1.3), previous - .15) : previous;
+        const next = fps < 24 ? Math.max(Math.min(topDpr, budgetFast ? 1.15 : 1.3), previous - .15) : previous;
         if (next !== previous) { renderer.setPixelRatio(next); resize(); }
         frames = acc = 0;
       }
@@ -844,7 +860,7 @@ export function createStage(canvas) {
     pause: v => {
       paused = v;
       if (v) { sceneChange++; endView(); fade.style.opacity = '0'; }
-      else clock.getDelta();
+      lastFrame = 0;
     },
     get info() { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr: renderer.getPixelRatio(), loc: loc?.key }; },
     get loc() { return loc; },

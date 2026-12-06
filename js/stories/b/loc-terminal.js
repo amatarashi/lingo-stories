@@ -1,15 +1,17 @@
 import { toon, canvasTex, rainLines, MOBILE } from '../stage.js';
+import { buildFerry, terminalMaterials } from './harbor-materials.js';
 
 export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, play }) {
   L.cinematic = true;
+  L.fastCamera = true;
   L.mobileBudget = true;
-  scene.background = new THREE.Color('#172935');
-  scene.fog = new THREE.Fog('#172935', 13, 35);
+  scene.background = new THREE.Color('#152a3a');
+  scene.fog = new THREE.Fog('#203747', 17, 44);
+  const surfaces = terminalMaterials(THREE);
 
   const metal = toon('#344853');
   const trim = toon('#71868d');
   const frame = toon('#202d37');
-  const concrete = toon('#556572');
   const amber = new THREE.MeshBasicMaterial({ color: '#ffc987' });
   const lamp = new THREE.MeshBasicMaterial({ color: '#d8eaf2' });
   const cube = (w, h, d, mat, x, y, z, group = statics) => add(box(w, h, d), mat, x, y, z, group);
@@ -24,25 +26,39 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
     return add(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }), x, y, z, scene);
   };
 
-  const tiles = canvasTex(256, 256, (c, w, h) => {
-    c.fillStyle = '#303d49'; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#4c5961'; c.fillRect(1, 1, w - 3, h - 3);
-    c.fillStyle = '#566370';
-    for (let i = 0; i < 7; i++) c.fillRect(18 + i * 33, 22 + (i * 43) % 205, 11, 1);
-  }, { repeat: [16, 11] });
-  add(new THREE.PlaneGeometry(13, 11), new THREE.MeshStandardMaterial({ map: tiles, roughness: .8 }),
+  add(new THREE.PlaneGeometry(13, 11), surfaces.tile,
     0, 0, 0, statics, { rot: [-Math.PI / 2, 0, 0] });
   cube(13, .18, 11, frame, 0, 3.64, 0);
-  for (const x of [-6.4, 6.4]) cube(.18, 3.6, 11, metal, x, 1.8, 0);
-  cube(13, 3.6, .18, metal, 0, 1.8, 5.45);
-  cube(19, .13, 6, toon('#26323d'), 0, -.05, -8);
+  for (const x of [-6.4, 6.4]) {
+    cube(.18, 3.6, 11, surfaces.brick, x, 1.8, 0);
+    cube(.19, .94, 11, metal, x * .997, .47, 0);
+  }
+  cube(13, 3.6, .18, surfaces.brick, 0, 1.8, 5.45);
+  add(new THREE.PlaneGeometry(24, 6.6), surfaces.asphalt, 0, .009, -8.67, statics, { rot: [-Math.PI / 2, 0, 0] });
+  cube(23, .36, .34, surfaces.enamel, 0, -.10, -11.88);
+  add(new THREE.PlaneGeometry(52, 23), surfaces.water, 0, -.34, -23.15, statics, { rot: [-Math.PI / 2, 0, 0] });
+  if (!MOBILE) L.anims.push(dt => { surfaces.water.map.offset.x += dt * .012; });
+  const skyline = toon('#304c58');
+  for (const [x, h, w] of [[-14,4.2,4.3],[-9.3,2.4,4.8],[-4.8,3.3,3.8],[.9,2.72,7.1],[7.3,4.45,3.2],[11.3,3.15,4.2]]) {
+    cube(w, h, 1.2, skyline, x, h / 2 - .35, -30.4);
+    for (let i = 0; i < Math.floor(w); i++) cube(.21, .29, .026, amber, x - w / 2 + .61 + i, h - 1.24, -29.79);
+  }
+  buildFerry({ THREE, add, box, cyl, statics }, toon);
+  const railing = toon('#70848c');
+  for (const x of [-9, -6.5, -4, 3.3, 5.8, 8.3, 10.8]) {
+    cube(.064, .86, .064, railing, x, .43, -11.6);
+  }
+  for (const y of [.39, .87]) {
+    cube(5.15, .043, .048, railing, -6.5, y, -11.6);
+    cube(7.6, .043, .048, railing, 7.05, y, -11.6);
+  }
   cube(17, .08, .125, trim, 0, .02, -6.15);
   for (const x of [-5, -2.5, 0, 2.5, 5]) {
     cube(.075, .025, 2.6, toon('#b49361'), x, -.01, -8.7);
     cube(.15, 3.5, .15, frame, x + 1.25, 1.8, -5.35);
   }
   cube(13, .75, .2, metal, 0, 3.22, -5.35);
-  cube(13, .22, .18, trim, 0, 1.1, -5.33);
+  for (const x of [-5.43, -1.78, 0, 1.78, 5.43]) cube(x === 0 ? 1.48 : 1.06, .16, .15, trim, x, 1.11, -5.29);
   for (const x of [-4.3, 0, 4.3]) {
     cube(2.4, .11, .38, frame, x, 3.41, -.3);
     cube(2.1, .035, .19, lamp, x, 3.34, -.3);
@@ -51,11 +67,16 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
   sign(2.8, .38, '19:10   DELAYED', 0, 2.15, -3.48, '#25292b', '#ffd08a');
   sign(1.7, .36, 'MAIN DOORS', -3.66, 2.68, -5.17);
   sign(1.7, .36, 'SERVICE', 3.65, 2.68, -5.17);
-  const glazing = new THREE.MeshBasicMaterial({ color: '#8ec2df', transparent: true, opacity: .13, depthWrite: false });
+  const glazing = new THREE.MeshBasicMaterial({ color: '#8ec2df', transparent: true, opacity: .09, depthWrite: false });
   for (const x of [-3.65, 3.65]) {
-    cube(.05, 2.43, .14, trim, x, 1.32, -5.24);
-    cube(2.25, 2.4, .025, glazing, x, 1.3, -5.27, scene);
-    for (const dx of [-.14, .14]) cube(.045, .19, .08, amber, x + dx, 1.04, -5.18);
+    for (const dx of [-1.12, -.046, .046, 1.12]) cube(.055, 2.22, .17, trim, x + dx, 1.35, -5.24);
+    for (const dx of [-.58, .58]) {
+      cube(1.05, 2.16, .025, glazing, x + dx, 1.36, -5.27, scene);
+      cube(1.05, .27, .075, surfaces.enamel, x + dx, .25, -5.24);
+    }
+    cube(2.33, .13, .19, frame, x, 2.46, -5.22);
+    cube(2.21, .085, .072, trim, x, 1.12, -5.2);
+    for (const dx of [-.14, .14]) cube(.051, .19, .09, trim, x + dx, 1.11, -5.15);
   }
   L.anims.push(rainLines(scene, { count: MOBILE ? 63 : 120, x0: -9, x1: 9, z0: -10, z1: -5.55, y1: 4.8, opacity: .42 }));
   for (const x of [-7.8, -5.4, 5.5, 8]) {
@@ -65,8 +86,9 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
 
   for (let i = 0; i < 5; i++) {
     const x = .35 + i * .63;
-    cube(.59, 1.93, .41, i === 3 ? trim : metal, x, 1.05, -.72);
-    cube(.031, .22, .045, frame, x + .21, .91, -.49);
+    cube(.59, 1.93, .41, frame, x, 1.05, -.72);
+    cube(.553, 1.81, .058, surfaces.enamel, x, 1.05, -.49);
+    cube(.031, .22, .045, i === 3 ? amber : trim, x + .21, .91, -.446);
     sign(.27, .16, String(i + 1).padStart(2, '0'), x, 1.64, -.49);
   }
   const archive = new THREE.Group();
@@ -85,27 +107,32 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
   L.clues.tape = tape;
 
   for (const [x, z] of [[-4.1, -.6], [-4.1, 1.45]]) {
-    cube(1.7, .1, .57, metal, x, .48, z);
-    cube(1.7, .36, .12, trim, x, .69, z - .24);
+    cube(1.78, .074, .57, surfaces.wood, x, .48, z);
+    for (const y of [.62, .8]) cube(1.78, .14, .09, surfaces.wood, x, y, z - .24);
+    for (const dx of [-.68, .68]) cube(.055, .39, .06, frame, x + dx, .65, z - .23);
     for (const dx of [-.67, .67]) cube(.1, .44, .42, frame, x + dx, .22, z);
   }
-  cube(1.72, .94, .64, metal, -2.48, .47, -2.2);
-  cube(1.86, .08, .77, trim, -2.48, .97, -2.19);
+  cube(1.72, .94, .64, surfaces.enamel, -2.48, .47, -2.2);
+  cube(1.89, .106, .79, surfaces.wood, -2.48, .97, -2.19);
   const deskLamp = new THREE.PointLight('#ffc380', .5, 3.4, 2);
-  deskLamp.position.set(-2.45, 1.7, -1.78); scene.add(deskLamp);
+  deskLamp.position.set(-2.45, 1.7, -1.78); if (!MOBILE) scene.add(deskLamp);
+  const deskIndicator = new THREE.MeshBasicMaterial({ color: '#5e756b' });
+  cube(.97, .035, .044, deskIndicator, -2.48, 1.029, -1.78);
   L.clues.helpBell = sign(.4, .32, 'HELP', -2.97, 1.21, -1.79, '#234d57');
   L.clues.vanSign = sign(.6, .33, 'PICKUP', -1.99, 1.21, -1.79, '#333d4b');
   cube(.15, 3, 1.6, frame, 4.82, 1.5, -2.31);
-  const gate = cube(1.5, 2.35, .13, metal, 3.88, 1.18, -2.95, scene);
-  for (const dx of [-.51, 0, .51]) cube(.041, 2.29, .023, trim, dx, 0, .078, gate);
+  const gate = cube(1.5, 2.32, .13, surfaces.enamel, 3.88, 1.18, -2.95, scene);
+  for (const dx of [-.57, 0, .57]) cube(.037, 2.22, .024, trim, dx, 0, .079, gate);
+  cube(1.63, .075, .19, frame, 3.96, 2.39, -2.93);
+  cube(.132, .055, .15, amber, .58, .07, .11, gate);
   L.clues.porterBell = sign(.42, .34, 'CALL', 3.53, 1.38, -2.83, '#234d57');
   L.clues.serviceSign = sign(.6, .32, 'EXIT', 4.22, 1.4, -2.83, '#333d4b');
-  cube(1.69, .77, .59, metal, .2, .385, 2.48);
-  cube(1.82, .075, .66, trim, .2, .794, 2.47);
+  for (const x of [-.45, .85]) cube(.083, .77, .51, frame, x, .385, 2.48);
+  cube(1.82, .075, .66, surfaces.wood, .2, .794, 2.47);
   sign(1.36, .37, 'STAFF ONLY', .08, 2.59, 3.82).rotation.y = Math.PI;
   cube(3.6, .10, .4, lamp, .08, 3.23, 3.67);
   cube(1.77, 2.22, .18, trim, .08, 1.14, 3.98);
-  cube(1.6, 2.1, .16, toon('#436067'), .08, 1.12, 3.87);
+  cube(1.6, 2.1, .16, surfaces.enamel, .08, 1.12, 3.87);
   cube(.17, .08, .10, amber, .67, 1.13, 3.74);
   for (const x of [-2, 2.15]) cube(.12, 3.57, .13, trim, x, 1.8, 4.12);
 
@@ -119,14 +146,15 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
     for (const z of [-1.17, 1.15]) add(cyl(.31, .31, .2, 10), frame, x, .31, z, car, { rot: [0, 0, Math.PI / 2] });
     cube(.42, .135, .055, lamp, x * .79, .64, 1.754, car);
   }
-  const beams = new THREE.PointLight('#c2dcff', 16, 8.5, 2);
-  beams.position.set(0, .65, 1.95); car.add(beams);
+  const beams = new THREE.PointLight('#c2dcff', 12, 6.5, 2);
+  beams.position.set(0, .65, 1.95);
+  if (!MOBILE) car.add(beams);
   const moves = new Map();
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  L.anims.push(dt => {
+  L.anims.push(() => {
+    const now = performance.now();
     for (const [object, move] of moves) {
-      move.elapsed += dt;
-      const t = Math.min(1, move.elapsed / move.duration);
+      const t = Math.min(1, (now - move.start) / move.duration);
       object.position.lerpVectors(move.from, move.to, move.smooth ? t * t * (3 - 2 * t) : t);
       if (t === 1) { moves.delete(object); move.resolve(); }
     }
@@ -135,7 +163,7 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
     moves.get(object)?.resolve();
     if (still.matches) { object.position.set(x, y, z); return Promise.resolve(); }
     return new Promise(resolve => {
-      moves.set(object, { from: object.position.clone(), to: new THREE.Vector3(x, y, z), elapsed: 0, duration, resolve, smooth });
+      moves.set(object, { from: object.position.clone(), to: new THREE.Vector3(x, y, z), start: performance.now(), duration: duration * 1000, resolve, smooth });
     });
   };
   const walkNeil = async (x, z) => {
@@ -148,8 +176,8 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
     const distance = Math.hypot(dx, dz);
     play('neil', 'walk');
     await Promise.all([
-      slide(neil.o, x, 0, z, distance / 1.5, false),
-      slide(neil.shadow, x, .01, z, distance / 1.5, false),
+      slide(neil.o, x, 0, z, distance / 2.1, false),
+      slide(neil.shadow, x, .01, z, distance / 2.1, false),
     ]);
     play('neil', 'idle');
   };
@@ -158,15 +186,16 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
     const x = place === 'service' ? 3.55 : -3.62;
     car.rotation.y = Math.PI / 2;
     car.position.set(x - 5.4, 0, -7.5); car.visible = true;
-    return slide(car, x, 0, -7.5, 1.25);
+    return slide(car, x, 0, -7.5, .86);
   };
   L.fx.openGate = async () => {
-    await slide(gate, 4.98, 1.18, -2.95, .65);
+    await slide(gate, 4.98, 1.18, -2.95, .4);
     await walkNeil(3.78, -.55);
     await walkNeil(3.78, -3.58);
   };
   L.fx.deskLight = async () => {
     deskLamp.intensity = 9;
+    deskIndicator.color.set('#ccba80');
     await walkNeil(-2.39, -.78);
   };
   L.fx.safeWitness = () => {
@@ -186,6 +215,7 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
   };
   L.fx.reset = () => {
     car.visible = false; gate.position.x = 3.88; deskLamp.intensity = .5;
+    deskIndicator.color.set('#5e756b');
     for (const move of moves.values()) move.resolve();
     moves.clear();
     archive.position.set(1.65, .56, .42);
@@ -197,14 +227,23 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
     }
   };
 
-  scene.add(new THREE.HemisphereLight('#abc3df', '#5a4445', 1.65));
+  scene.add(new THREE.HemisphereLight('#abc3df', '#75665a', 1.65));
   const overhead = new THREE.DirectionalLight('#cbdcf1', 1.65);
   overhead.position.set(.5, 4, 3.8); scene.add(overhead);
   const warm = new THREE.PointLight('#ffbb7a', 14, 7, 2);
-  warm.position.set(2.5, 2.6, 1.5); scene.add(warm);
+  warm.position.set(2.5, 2.6, 1.5); if (!MOBILE) scene.add(warm);
+
+  const bounds = (x, y, z, w, h, d) => new THREE.Box3().setFromCenterAndSize(
+    new THREE.Vector3(x, y, z), new THREE.Vector3(w, h, d));
+  L.cameraBounds = [
+    bounds(-2.48, .49, -2.2, 1.89, 1.02, .79),
+    bounds(.2, .42, 2.47, 1.82, .86, .66),
+    bounds(1.58, 1, -.7, 3.12, 2, .53),
+    bounds(4.26, 1.18, -2.95, 2.42, 2.35, .23),
+  ];
 
   const initialSpots = {
-    reyes: { pos: [-1.34, 0, 1.3], ry: .12, base: 'fold', side: -1 },
+    reyes: { pos: [-1.34, 0, 1.3], ry: .12, base: MOBILE ? 'idle' : 'fold', side: -1 },
     neil: { pos: [1.73, 0, 1.38], ry: -.24, base: 'idle', side: 1 },
   };
   L.spots = Object.fromEntries(Object.entries(initialSpots).map(([id, spot]) => [id, { ...spot }]));
@@ -217,6 +256,7 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
   };
   L.shots = {
     establish: shot([.8, 2.42, 4.8], [-.24, 1.55, -3.34], 57),
+    ferry: shot([.18, 2.38, -4.26], [-.64, 1.76, -22.94], 67),
     wide: shot([.4, 2.2, 4.8], [.03, 1.36, -.78], 57),
     lockers: shot([.72, 1.75, 3.27], [1.87, 1.28, .01], 49),
     archive: shot([1.37, 1.45, 1.32], [1.64, .79, .4], 44),
@@ -226,7 +266,7 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
     'hall-panel': shot([-2.43, 1.84, .82], [-2.49, 1.12, -1.77], 44),
     'side-route': shot([3.83, 2.18, 2.24], [3.45, 1.32, -2.62], 57),
     'hall-route': shot([-.73, 2.19, 3.39], [-1.12, 1.27, -1.82], 60),
-    safe: shot([.08, 1.99, -.65], [.05, 1.47, 3.12], 59),
+    safe: shot([.07, 2.15, .55], [.04, 1.49, 3.12], 61),
     tape: shot([.18, 1.48, 1.58], [.12, 1.02, 2.38], 44),
     neil: face('neil'),
     reyes: face('reyes'),

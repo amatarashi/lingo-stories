@@ -249,7 +249,7 @@ function present(line, fill) {
   return new Promise(async resolve => {
     dlg.classList.remove('hidden'); document.body.classList.add('cine');
     R.line = line; R.helped = false; R.ruShown = false; R.ruUsed = false; R.tapped = new Set(); R.onRu = null; R.onTyped = null; R.onLevel = null;
-    if (line.sfx) { sfx(line.sfx); await sleep(line.sfx === 'ring' ? 700 : 200); }
+    if (line.sfx) { sfx(line.sfx); await sleep(line.sfx === 'ring' ? (storyId === 'b' ? 330 : 700) : 200); }
     if (run !== R.run) return;
     boxEl.classList.toggle('task-controls', line.sceneTask === true);
     if (line.shot) {
@@ -435,7 +435,7 @@ async function taskBeat(b, advance) {
           $('toast').classList.add('hide');
           world.onTap(null);
           sfx(st.sound || 'click'); haptic('medium'); world.fx('press', k);
-          setTimeout(fin, 450);
+          setTimeout(fin, storyId === 'b' ? 215 : 450);
           return;
         }
         sfx('bad'); haptic('rigid'); world.fx('wrongPress', k);
@@ -731,7 +731,7 @@ async function sceneBeat(b) {
   if (world.location !== key) { sfx('whoosh'); lastWho = null; lastPhone = false; }
   await world.enter(key, b.shot || 'establish', false, b.reset);
   if (run !== R.run) return;
-  if (b.caption) { caption(b.caption); await sleep(1700); }
+  if (b.caption) { caption(b.caption); await sleep(storyId === 'b' ? 680 : 1700); }
 }
 
 // ---------------------------------------------------------------- final accusation: who did it, then prove when and how we know

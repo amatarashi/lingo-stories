@@ -5,10 +5,24 @@ export function buildCafe(ctx) {
   const { THREE, L, scene, statics, add, place, box, cyl, mood = 'night', head, portrait } = ctx;
   const morning = mood === 'morning' || mood === 'dock';
   const reconstruction = mood === 'reconstruction';
-  if (reconstruction) {
-    L.cinematic = true;
-    L.mobileBudget = true;
-  }
+  L.cinematic = true;
+  L.fastCamera = true;
+  L.mobileBudget = true;
+  const bounds = (x, y, z, w, h, d) => new THREE.Box3().setFromCenterAndSize(
+    new THREE.Vector3(x, y, z), new THREE.Vector3(w, h, d));
+  L.cameraBounds = [
+    bounds(2.45, .55, -2.45, 4.8, 1.1, .85),
+    bounds(-4.42, .43, .65, .95, .86, 2.45),
+    bounds(0, 3.26, 0, 10, .15, 8),
+    bounds(-5, 1.65, 0, .2, 3.3, 8),
+    bounds(0, 1.65, 4.08, 10, 3.3, .2),
+  ];
+  if (reconstruction) L.cameraBounds.push(
+    bounds(5, 1.65, -1.5, .2, 3.3, 5),
+    bounds(5, 1.65, 3.1, .2, 3.3, 1.8),
+    bounds(4.14, .92, -.42, .42, 1.84, .93),
+  );
+  else L.cameraBounds.push(bounds(5, 1.65, 0, .2, 3.3, 8));
   scene.background = new THREE.Color(morning ? '#1a2333' : '#0d1424');
   scene.fog = new THREE.Fog(morning ? '#283447' : '#101a2e', 9, 26);
 
@@ -68,11 +82,12 @@ export function buildCafe(ctx) {
   });
   add(new THREE.PlaneGeometry(16, 8), new THREE.MeshBasicMaterial({ map: cityTex, fog: false }), -2.5, 2.4, -11, outside);
   add(new THREE.PlaneGeometry(14, 6), toon(morning ? '#3a404c' : '#151a22'), -2.5, -0.02, -7, outside, { rot: [-Math.PI / 2, 0, 0] });
-  L.anims.push(rainLines(outside, { count: (MOBILE ? 260 : 520) * (morning ? 0.5 : 1), x0: -6, x1: 2, z0: -9.4, z1: -4.4, opacity: morning ? 0.3 : 0.45, color: morning ? '#c8d4e6' : '#8fb0e0' }));
+  const rainCount = morning ? (MOBILE ? 38 : 160) : (MOBILE ? 76 : 320);
+  L.anims.push(rainLines(outside, { count: rainCount, x0: -6, x1: 2, z0: -9.4, z1: -4.4, opacity: morning ? 0.3 : 0.45, color: morning ? '#c8d4e6' : '#8fb0e0' }));
   const streakTex = streakTexture();
   const glassMat = new THREE.MeshBasicMaterial({ map: streakTex, transparent: true, opacity: morning ? 0.6 : 0.85, depthWrite: false, color: '#c9dcff' });
   for (const x of [-3.6, -1.4]) add(new THREE.PlaneGeometry(1.95, 1.75), glassMat, x, 1.88, backZ + 0.02, scene);
-  L.anims.push(dt => { streakTex.offset.y += dt * 0.05; });
+  if (!MOBILE) L.anims.push(dt => { streakTex.offset.y += dt * 0.05; });
   const frameM = toon('#20160f');
   for (const x of [-3.6, -1.4]) { add(box(2.1, 0.1, 0.25), frameM, x, 1.0, backZ + 0.05); add(box(2.1, 0.1, 0.25), frameM, x, 2.75, backZ + 0.05); add(box(0.06, 1.75, 0.12), frameM, x, 1.88, backZ + 0.04); }
   const openTex = canvasTex(256, 96, (g) => { g.font = 'bold 64px Trebuchet MS, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = morning ? 'transparent' : '#3cf'; g.shadowBlur = 18; g.fillStyle = morning ? '#3a4650' : '#c8f6ff'; g.fillText(morning ? 'CLOSED' : 'OPEN', 128, 50); g.fillText(morning ? 'CLOSED' : 'OPEN', 128, 50); });
@@ -206,21 +221,37 @@ export function buildCafe(ctx) {
     add(box(.18, .10, 1.29), jamb, 4.99, 2.26, 1.6);
     C.replayDoor = add(box(.07, 2.16, 1.02), toon('#354347'), 5.34, 1.1, 2.02, scene, { rot: [0, -.77, 0] });
     add(box(.09, .09, .14), toon('#bc9868'), 4.99, 1.05, 2.21);
-    add(box(.18, 3.2, 8), toon('#39495d'), 7.35, 1.6, -1.6);
+    const alleyBrick = canvasTex(256, 128, (c, w, h) => {
+      c.fillStyle = '#303d46'; c.fillRect(0, 0, w, h);
+      for (let r = 0; r < 8; r++) for (let k = -1; k < 4; k++) {
+        const x = k * 64 + r % 2 * 32;
+        c.fillStyle = ['#435463', '#4b5c69', '#455867', '#3c4c59'][(r * 3 + k + 4) % 4];
+        c.fillRect(x + 1, r * 16 + 1, 62, 14);
+        c.fillStyle = '#8294a333'; c.fillRect(x + 2, r * 16 + 1, 59, 1);
+      }
+    }, { repeat: [4, 3] });
+    add(box(.18, 3.2, 8), toonMap(alleyBrick), 7.35, 1.6, -1.6);
     add(box(2.4, 3.2, .15), toon('#293f54'), 6.15, 1.6, -5.6);
+    add(box(1.09, 2.08, .11), toon('#375262'), 6.14, 1.04, -5.46);
+    add(box(.95, .48, .016), toon('#7595a2'), 6.14, 1.63, -5.39);
+    add(box(.16, .055, .061), toon('#b9a17c'), 6.56, .96, -5.37);
+    add(box(1.2, .09, .11), toon('#7a9197'), 6.14, 2.14, -5.42);
     add(box(2.4, .05, 8), toon('#3c4654'), 6.15, -.025, -1.6);
     for (const z of [-.8, -2.6, -4.4]) {
       add(box(.12, 3.2, .10), toon('#637a8a'), 7.23, 1.6, z);
       add(box(.32, .12, .28), new THREE.MeshBasicMaterial({ color: '#ffd397' }), 7.09, 2.52, z);
       add(box(.17, .01, 1.44), toon('#b3a78a'), 6.86, .009, z + .18);
     }
+    for (const z of [-1.25, -3.09]) {
+      add(box(.18, .018, .27), toon('#202d37'), 6.98, .011, z);
+      for (const x of [6.925, 6.978, 7.031]) add(box(.017, .021, .247), toon('#607786'), x, .015, z);
+    }
     const alley = new THREE.PointLight('#93bbd9', 11, 5, 2);
     alley.position.set(6.13, 2.5, -.8); scene.add(alley);
-    const drops = new THREE.Group(); drops.rotation.y = Math.PI / 2; drops.position.x = 5.38; scene.add(drops);
-    L.anims.push(rainLines(drops, { count: MOBILE ? 28 : 64, x0: -2.45, x1: -.7, z0: .05, z1: 1.64, y1: 3.4 }));
+    L.anims.push(rainLines(outside, { count: MOBILE ? 27 : 57, x0: 5.36, x1: 7.15, z0: -5.24, z1: 2.09, y1: 3.4 }));
     add(box(.34, 1.8, .85), jamb, 4.14, .9, -.42);
     add(box(.42, .08, .93), jamb, 4.14, 1.84, -.42);
-    C.replayTill = add(box(.28, .12, .18), toon('#b4946c'), 3.34, 1.2, -2.4, scene);
+    C.replayTill = till;
   } else place('Door_4', 4.9, 0, 1.6, -Math.PI / 2, 0.5);
   place('Trashcan_Small1', 4.6, 0, -1.6, 0, 0.6);
   place('Light_Floor1', -4.5, 0, 2.9, 0, 0.62);
@@ -231,7 +262,7 @@ export function buildCafe(ctx) {
     place('Light_Ceiling1', x, H - 0.82, z, 0, 0.62);
     if (morning && i >= 2) return; // only the counter lamps are on before opening
     const gl = glow('#ffb35c', 1.4, 0.55); gl.position.set(x, H - 0.92, z); scene.add(gl);
-    if (!MOBILE || i < 2) { const l = new THREE.PointLight('#ffb062', MOBILE ? 7 : 6, 6.5, 1.6); l.position.set(x, H - 1.0, z); scene.add(l); }
+    if (!MOBILE || i === 0) { const l = new THREE.PointLight('#ffb062', MOBILE ? 9 : 6, 6.5, 1.6); l.position.set(x, H - 1.0, z); scene.add(l); }
   });
   scene.add(new THREE.HemisphereLight(morning ? '#a9b9d6' : '#7f8fc0', '#3a2a20', morning ? 1.6 : 1.1));
   const sky = new THREE.DirectionalLight(morning ? '#cfdcf5' : '#9bb8ff', morning ? 2.2 : 1.2); sky.position.set(-3, 5, -9); sky.target.position.set(0, 0, 1); scene.add(sky, sky.target);
@@ -239,16 +270,18 @@ export function buildCafe(ctx) {
     const key = new THREE.SpotLight('#ffcf9a', morning ? 18 : 30, 12, 0.7, 0.6, 1.5); key.position.set(1.2, H - 0.1, 0.8); key.target.position.set(1.5, 0, -1.2);
     key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0008; scene.add(key, key.target);
   }
-  const neonLight = new THREE.PointLight('#ff4f9a', morning ? 0 : 5, 6, 1.6); neonLight.position.set(2.5, 2.6, -3.3); scene.add(neonLight);
+  const neonLight = new THREE.PointLight('#ff4f9a', morning ? 0 : 5, 6, 1.6); neonLight.position.set(2.5, 2.6, -3.3);
+  if (!MOBILE && !morning) scene.add(neonLight);
 
   // dust in the lamp light, steam over the coffee machine
-  const DUST = MOBILE ? 60 : 140;
+  const DUST = MOBILE ? 22 : 90;
   const dp = new Float32Array(DUST * 3); for (let i = 0; i < DUST; i++) dp.set([-4 + Math.random() * 8, 0.5 + Math.random() * 2.5, -3 + Math.random() * 5], i * 3);
   const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dp, 3));
   scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: morning ? '#e6ecf5' : '#ffd9a0', size: 0.025, transparent: true, opacity: 0.55, depthWrite: false })));
   L.anims.push((dt, t) => { const p = dustGeo.attributes.position.array; for (let i = 0; i < DUST; i++) { p[i * 3 + 1] += Math.sin(t * 0.5 + i) * 0.0008; p[i * 3] += Math.cos(t * 0.3 + i * 1.7) * 0.0006; } dustGeo.attributes.position.needsUpdate = true; });
   const steam = [];
-  for (let i = 0; i < 4; i++) { const s = glow('#ffffff', 0.18, 0); s.material.blending = THREE.NormalBlending; scene.add(s); steam.push({ s, t: i / 4 }); }
+  const puffs = MOBILE ? 1 : 3;
+  for (let i = 0; i < puffs; i++) { const s = glow('#ffffff', 0.18, 0); s.material.blending = THREE.NormalBlending; scene.add(s); steam.push({ s, t: i / puffs }); }
   L.anims.push(dt => { for (const st of steam) { st.t = (st.t + dt * 0.35) % 1; st.s.position.set(1.6 + Math.sin(st.t * 6) * 0.03, 1.2 + st.t * 0.45, -2.75); st.s.material.opacity = Math.sin(st.t * Math.PI) * 0.22; st.s.scale.setScalar(0.12 + st.t * 0.22); } });
   L.anims.push((dt, t) => {
     if (!morning) { const fl = Math.random() < 0.01 ? 0.3 : 1; neon.material.opacity = fl; neonGlow.material.opacity = 0.35 * fl; neonLight.intensity = 5 * fl; openSign.material.opacity = 0.85 + Math.sin(t * 3) * 0.1; }
@@ -257,11 +290,11 @@ export function buildCafe(ctx) {
 
   // ------------------------------------------------ where people stand
   L.spots = morning ? {
-    reyes: { pos: [0.55, 0, 1.05], ry: -0.35, base: 'fold' },
+    reyes: { pos: [.55, 0, 1.05], ry: -.35, base: MOBILE ? 'idle' : 'fold' },
     tom: { pos: [3.9, 0, -3.15], ry: -0.1, base: 'idle', side: -1 },
     daisy: { pos: [1.6, 0, -3.1], ry: 0.15, base: 'fold' },
   } : {
-    reyes: { pos: [0.55, 0, 1.05], ry: -0.35, base: 'fold' },
+    reyes: { pos: [.55, 0, 1.05], ry: -.35, base: MOBILE ? 'idle' : 'fold' },
     tom: { pos: [2.55, 0, -3.15], ry: 0.12, base: 'idle' },
   };
 
@@ -300,8 +333,8 @@ export function buildCafe(ctx) {
   if (reconstruction) Object.assign(L.shots, {
     reconstruction: () => ({ pos: [1.71, 2.18, 2.7], at: [3.62, 1.32, -.72], fov: 57, fixed: true }),
     replayTill: () => ({ pos: [2.77, 1.86, -.93], at: [3.34, 1.23, -2.42], fov: 43, fixed: true }),
-    fromTill: () => ({ pos: [3.39, 1.62, -2.8], at: [4.67, 1.34, 1.68], fov: 51, fixed: true }),
+    fromTill: () => ({ pos: [3.48, 1.79, -2.91], at: [4.58, 1.47, 1.26], fov: 48, fixed: true }),
     replayDoor: () => ({ pos: [2.94, 1.82, 2.38], at: [4.94, 1.19, 1.67], fov: 51, fixed: true }),
-    fromDoor: () => ({ pos: [4.54, 1.57, 2.08], at: [6.75, 1.39, -1.14], fov: 60, fixed: true }),
+    fromDoor: () => ({ pos: [5.65, 1.67, 1.61], at: [6.1, 1.4, -3.4], fov: 54, fixed: true }),
   });
 }

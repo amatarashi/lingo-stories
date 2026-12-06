@@ -4,6 +4,16 @@ import { toon, toonMap, canvasTex, glow, rainLines, streakTexture, MOBILE } from
 
 export function buildOffice(ctx) {
   const { THREE, L, scene, statics, add, place, box, cyl, head, portrait, mood } = ctx;
+  L.cinematic = true;
+  L.fastCamera = true;
+  L.mobileBudget = true;
+  const bounds = (x, y, z, w, h, d) => new THREE.Box3().setFromCenterAndSize(
+    new THREE.Vector3(x, y, z), new THREE.Vector3(w, h, d));
+  L.cameraBounds = [
+    bounds(1.9, .42, -1.15, 1.7, .84, .85),
+    bounds(-2.2, .42, -1.15, 1.7, .84, .85),
+    bounds(4.32, 1.5, 0, .35, 3, 5),
+  ];
   scene.background = new THREE.Color('#141b28');
   scene.fog = new THREE.Fog('#1b2333', 8, 22);
   const W = 9, D = 7, H = 3.2, backZ = -D / 2, leftX = -W / 2, rightX = W / 2;
@@ -232,7 +242,7 @@ export function buildOffice(ctx) {
 
   // ------------------------------------------------ people and shots
   L.spots = {
-    reyes: { pos: [0.75, 0, -0.1], ry: -0.55, base: 'fold' },
+    reyes: { pos: [.75, 0, -.1], ry: -.55, base: MOBILE ? 'idle' : 'fold' },
     jenna: { pos: [-2.0, 0, 1.55], ry: 0.75, base: 'idle', side: 1 },
   };
   L.pan = 2.2;
