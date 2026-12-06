@@ -42,7 +42,7 @@ export default {
     { type: 'explore', views: ['search-slips'], clues: ['original'], need: ['original'],
       hint: levels('Look below the desk drawer.', 'Find Oscar’s slip below the bottom drawer.', 'Check below the bottom drawer where Oscar hid the original.'), hintRu: 'Загляни под нижний ящик и найди оригинал.' },
     line('reyes', 'Dock Nine. Locker Four. Let’s go.', 'Dock Nine. Locker Four. Keep the destination between us for now.', 'That’s the number on Oscar’s original. We’ll start at the locker and leave everyone else to the paperwork.', 'Девятый причал, камера номер четыре. Для начала проверим её.', { shot: 'original' }),
-    { type: 'scene', to: 'terminal', shot: 'ferry', caption: 'Dock Nine · Ferry terminal' },
+    { type: 'scene', to: 'terminal', shot: 'ferry', caption: 'Dock Nine · Ferry terminal', reset: true },
     line('narr', 'Rain hits the glass. Someone is at locker four.', 'Rain ticks against the glass. A man waits by [locker] four.', 'The departure board clicks over to DELAYED. The only man without luggage is waiting by [locker] four.', 'Табло меняется на «Задержан». У камеры номер четыре стоит мужчина без багажа.', { shot: 'ferry-bow' }),
     { ...choice(levels('What do you show him?', 'How do you check that he knows Oscar?', 'How do you check he’s the man Oscar sent you to?'),
       option('Show him the signed slip.', 'Показать оригинал квитанции.', { goto: 'show-slip' }),

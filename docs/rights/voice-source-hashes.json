@@ -71,6 +71,13 @@
       "recordingsAdded": 195,
       "source": "Kokoro ONNX model and voice bundle listed above",
       "recordedWith": "Repository voice-jobs.mjs and Kokoro ONNX on CPU, encoded with FFmpeg"
+    },
+    {
+      "episodes": ["B-06"],
+      "scope": "A1–B1 narration for the station exit and archive opening",
+      "recordingsAdded": 13,
+      "source": "Kokoro ONNX model and voice bundle listed above",
+      "recordedWith": "Repository voice-jobs.mjs and Kokoro ONNX on CPU, encoded with FFmpeg"
     }
   ]
 }

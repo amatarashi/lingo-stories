@@ -1,9 +1,9 @@
 // Tap-to-translate dictionary: base forms + a tiny lemmatizer. Tracked words come from episodes.
 const G = {
   arrange: 'организовать', arrive: 'прибыть, приехать', balance: 'удерживать, ставить устойчиво', block: 'перекрывать, заслонять',
-  bollard: 'причальная тумба', booth: 'будка', caught: 'поймал; загорелся (caught fire)',
+  bollard: 'причальная тумба', booth: 'будка', cannot: 'не могу; не может', caught: 'поймал; загорелся (caught fire)',
   cross: 'пересекать', curb: 'бордюр', curbside: 'у обочины', delayed: 'задержан', dispatch: 'диспетчерская служба',
-  departure: 'отправление', entrance: 'вход', escort: 'сопровождение; сопровождать',
+  departure: 'отправление', entrance: 'вход', escort: 'сопровождение; сопровождать', exit: 'выход; выходить',
   fewer: 'меньше', hall: 'зал', headlight: 'фара', hid: 'спрятал', hide: 'прятать, скрывать',
   ink: 'чернила', inner: 'внутренний', intercept: 'перехватывать, встречать', interested: 'заинтересован',
   lane: 'переулок; полоса', lit: 'освещённый', master: 'оригинальная запись', member: 'участник; сотрудник',

@@ -439,7 +439,8 @@ async function taskBeat(b, advance) {
           return;
         }
         sfx('bad'); haptic('rigid'); world.fx('wrongPress', k);
-        toast(`✋ ${esc(L(b.wrong?.text) || 'Try the marked control.')}<br><small>${esc(L(b.wrong?.ru) || 'Попробуй нажать на отмеченный элемент.')}</small>`, 2400);
+        const feedback = st.wrong || b.wrong;
+        toast(`✋ ${esc(L(feedback?.text) || 'Try the marked control.')}<br><small>${esc(L(feedback?.ru) || 'Попробуй нажать на отмеченный элемент.')}</small>`, 2400);
         if (++wrong >= 2) { R.helped = true; showHint(); }
       });
     });
@@ -614,6 +615,8 @@ async function recordEvidence(message) {
 
 async function interrogateBeat(b, advance) {
   let wrong = 0, wi = 0;
+  const examiner = b.examiner || 'reyes';
+  const examinerShot = b.examiner ? b.shot : 'reyes';
   for (const round of b.rounds) {
     const sts = round.statements, solved = new Set();
     const lies = sts.map((s, i) => s.lie ? i : -1).filter(i => i >= 0);
@@ -647,8 +650,8 @@ async function interrogateBeat(b, advance) {
         world.shot(b.shot);
       } else {
         sfx('bad'); haptic('rigid'); wrong++;
-        await present({ ...WRONG[wi++ % WRONG.length], shot: 'reyes', noCount: true });
-        if (wrong >= 2) { await present({ who: 'reyes', anim: 'think', ...(b.hint || HINT), shot: 'reyes', noCount: true }); wrong = 0; }
+        await present({ ...WRONG[wi++ % WRONG.length], who: examiner, shot: examinerShot, noCount: true });
+        if (wrong >= 2) { await present({ who: examiner, anim: 'think', ...(b.hint || HINT), shot: examinerShot, noCount: true }); wrong = 0; }
         world.shot(b.shot);
       }
     }

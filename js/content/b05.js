@@ -38,12 +38,12 @@ export default {
       steps: [{ do: 'replayDoor', text: levels('Now tap the back door.', 'Tap the [back door|backdoor] to check Tom’s view.', 'Check the [back door|backdoor]. Could Tom have seen it from the till?'), ru: 'Теперь проверь заднюю дверь. Мог ли Том видеть её от кассы?' }] },
     line('narr', 'Beside the door, you can see the lane.', 'At the [back door|backdoor], the lane is in full view.', 'From the back door you can see the lane and feel the rain through the gap. This is where the apron got wet.', 'От задней двери хорошо видно переулок, а ветер гонит дождь прямо в проём. Здесь и промок фартук.', { shot: 'fromDoor' }),
     { type: 'clue', id: 'apron' },
-    { type: 'interrogate', who: 'tom', shot: 'tom',
+    { type: 'interrogate', who: 'tom', examiner: 'you', shot: 'tom',
       hint: { text: 'Which clue shows Tom went out in the rain?', ru: 'Какая улика подсказывает, что Том вышел под дождь?' },
       rounds: [{ statements: [
         { text: 'Oscar paid me to switch off the camera.', ru: 'Оскар заплатил мне, чтобы я выключил камеру.' },
         { text: 'I never stepped outside.', ru: 'Я ни разу не выходил наружу.', lie: 'apron', after: [
-          line('reyes', 'Your apron was wet. What did you see outside?', 'We found your wet apron. What happened at the back door?', 'Your apron was wet across the front, and the service landing is out of sight from the till. Tell us what happened outside.', 'Передняя часть фартука промокла, а из-за стойки площадку не видно. Расскажи, что произошло снаружи.'),
+          line('you', 'Your apron was wet. What did you see outside?', 'We found your wet apron. What happened at the back door?', 'Your apron was wet across the front, and the service landing is out of sight from the till. Tell us what happened outside.', 'Передняя часть фартука промокла, а из-за стойки площадку не видно. Расскажи, что произошло снаружи.', { shot: 'tom' }),
           line('tom', 'I took Neil through the back door.', 'I walked Neil out through the back. Oscar stayed by the front.', 'I walked Neil through the back door. Oscar stayed by the front with that umbrella, where anyone outside could see him.', 'Я вывел Нила через заднюю дверь. Оскар остался у главного входа с зонтом, на виду у всех.'),
         ] },
       ] }] },

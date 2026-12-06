@@ -88,7 +88,6 @@ export function buildFerry({ THREE, add, box, cyl, statics }, paint) {
   const glass = new THREE.MeshBasicMaterial({ color: '#54737a' });
   const ferry = new THREE.Group();
   ferry.position.set(-.95, .18, -22.6);
-  ferry.rotation.y = -.56;
   statics.add(ferry);
   const piece = (w, h, d, material, x, y, z) => add(box(w, h, d), material, x, y, z, ferry);
   // Widths at successive sections form the bluff stern, rounded beam and tapered bow.
