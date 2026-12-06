@@ -7,6 +7,7 @@ export function buildRadio(ctx) {
   const { THREE, L, scene, statics, add, place, box, cyl } = ctx;
   const discovery = ctx.mood === 'discovery';
   L.mobileBudget = discovery;
+  L.cutShots = discovery;
   scene.background = new THREE.Color('#05070d');
   scene.fog = new THREE.Fog('#0b1220', 9, 26);
   const W = 6, D = 5, H = 2.7, backZ = -D / 2, leftX = -W / 2, rightX = W / 2;
@@ -373,7 +374,7 @@ export function buildRadio(ctx) {
   });
 
   // ------------------------------------------------ shots (no people in the room: you are the camera)
-  L.spots = discovery ? { eliHere: { pos: [-1.71, 0, -.62], ry: 1.13 } } : {};
+  L.spots = discovery ? { eliHere: { pos: [-.43, 0, 1.21], ry: .75 } } : {};
   L.pan = 0.86;
   L.turnToExplore = true;
   L.shots = {
@@ -404,6 +405,6 @@ export function buildRadio(ctx) {
   if (discovery) {
     L.shots.discovery = () => ({ pos: [-.74, 1.62, -.08], at: [-2.7, .74, -1.54], fov: 63, fixed: true });
     L.shots.fallenBook = L.shots.discovery;
-    L.shots.eliHere = () => ({ pos: [.17, 1.66, .35], at: [-1.64, 1.39, -.60], fov: 47, fixed: true });
+    L.shots.eliHere = () => ({ pos: [.78, 1.66, 2.23], at: [-.43, 1.39, 1.21], fov: 47, fixed: true });
   }
 }

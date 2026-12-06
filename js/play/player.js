@@ -552,6 +552,7 @@ async function chatBeat(b, advance) {
 
 // ---------------------------------------------------------------- screen and room effects
 async function fxBeat(b) {
+  if (b.shot) world.shot(b.shot);
   const veil = $('veil');
   if (b.fx === 'black') { veil.className = 'black'; return; }
   if (b.fx === 'clear') { veil.className = ''; return; }
@@ -565,7 +566,8 @@ async function fxBeat(b) {
   if (b.fx === 'alarm' && b.v) sfx('alarm');
   if (b.fx === 'lights' && b.v === 'off') sfx('hum');
   if (b.fx === 'channel') sfx('click');
-  world.fx(b.fx, b.v);
+  const effect = world.fx(b.fx, b.v);
+  if (effect?.then) await effect;
   const cueDuration = { demo: 1550, 'second-take': 1550, knocks: 650, 'door-knocks': 1950, 'window-light': 5900 }[b.fx];
   if (cueDuration) {
     sfx(b.fx);

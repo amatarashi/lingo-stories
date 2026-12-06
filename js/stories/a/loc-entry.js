@@ -2,6 +2,8 @@ import { toon, canvasTex, glow, rainLines } from '../stage.js';
 
 function hardware({ THREE, L, scene, add, box }) {
   L.mobileBudget = true;
+  L.cutShots = true;
+  L.pan = 0;
   const panel = toon('#273b47'), steel = toon('#69838a'), dark = toon('#182732');
   const trim = toon('#ad8154'), seal = toon('#131e24'), rust = toon('#7a3d37');
   const lit = color => new THREE.MeshBasicMaterial({ color });
@@ -77,10 +79,21 @@ export function buildEntry(ctx) {
   add(box(2.38, .07, .36), trim, 0, .055, wallZ + .04);
   for (let x = -.96; x <= .99; x += .24) add(box(.105, .011, .28), dark, x, .094, wallZ + .045);
   add(box(1.11, .355, .035), sign(south ? 'S2 · SOUTH' : 'N1 · NORTH', south ? 'SERVICE LOCK' : 'FIELD AIRLOCK'), 0, 2.79, wallZ + .244);
-  const slab = new THREE.Group(); slab.name = 'airlock-door'; slab.position.z = wallZ - .03; scene.add(slab);
-  add(box(2.13, 2.45, .13), south ? rust : steel, 0, 1.24, 0, slab);
-  add(box(1.89, 2.15, .043), south ? toon('#874a41') : panel, 0, 1.23, .068, slab);
+  const slab = new THREE.Group(); slab.name = 'airlock-door'; slab.position.z = wallZ - .15; scene.add(slab);
+  add(box(2.13, 2.45, .13), lit(south ? '#713d39' : '#55707e'), 0, 1.24, 0, slab);
+  const enamel = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = south ? '#643a35' : '#3f5967'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = south ? '#825049' : '#607984'; g.lineWidth = 3; g.strokeRect(11, 11, w - 22, h - 22);
+    g.fillStyle = '#07141b16';
+    for (let y = 16; y < h - 10; y += 5) g.fillRect(10 + y % 11, y, w - 29 - y % 13, 1);
+    g.fillStyle = '#c9d5d4'; g.font = 'bold 24px sans-serif'; g.fillText(south ? 'S2' : 'N1', 29, 221);
+  });
+  const doorSkin = new THREE.MeshBasicMaterial({ map: enamel, toneMapped: false });
+  add(box(1.89, 2.15, .043), doorSkin, 0, 1.23, .068, slab);
   for (const y of [.37, 1.04, 2.11]) add(box(1.91, .062, .07), steel, 0, y, .085, slab);
+  add(box(2.28, .10, .20), steel, 0, .057, wallZ - .085);
+  add(box(2.28, .026, .057), seal, 0, .112, wallZ - .09);
+  add(box(2.29, .07, .19), steel, 0, 2.49, wallZ - .06);
   add(box(.69, .47, .095), seal, .12, 1.68, .10, slab);
   add(box(.59, .37, .035), lit('#375060'), .12, 1.68, .165, slab);
   add(box(.59, .034, .018), lit('#6490a2'), .12, 1.78, .192, slab);
@@ -142,8 +155,8 @@ export function buildEntry(ctx) {
     for (const ids of [firstTeam, lateTeam]) {
       const visible = ids === firstTeam ? first : late;
       for (const [i, id] of ids.entries()) {
-        const move = arrival?.ids === ids ? THREE.MathUtils.smoothstep(arrival.time, .16 + i * .12, .98 + i * .18) : 1;
-        show(id, visible && move > .22, move);
+        const move = arrival?.ids === ids ? THREE.MathUtils.smoothstep(arrival.time, .12 + i * .15, .95 + i * .15) : 1;
+        show(id, visible && move > (ids === firstTeam ? .39 : .12), move);
       }
     }
   }
@@ -170,36 +183,50 @@ export function buildEntry(ctx) {
     if (key === 'beaconSwitch') lightOn = false;
     if (key === 'northLatch') {
       open = !open;
-      if (open && !first) { first = true; arrival = { ids: firstTeam, time: 0 }; }
-      else if (open && eli && !late) { late = true; arrival = { ids: lateTeam, time: 0 }; }
+      if (open && !first) { first = true; arrival = { ids: firstTeam, time: 0, start: performance.now() }; }
       if (arrival) for (const id of arrival.ids) ctx.play(id, 'walk');
     }
     display();
+  };
+  function finishArrival(current) {
+    if (arrival === current) {
+      for (const id of current.ids) ctx.play(id, 'idle');
+      arrival = null;
+      showTeam();
+    }
+    current.complete?.();
+  }
+  L.fx['team-arrives'] = () => {
+    late = true;
+    const current = { ids: lateTeam, time: 0, start: performance.now() };
+    arrival = current;
+    for (const id of lateTeam) ctx.play(id, 'walk');
+    return new Promise(resolve => {
+      const fallback = setTimeout(() => finishArrival(current), 1600);
+      current.complete = () => { clearTimeout(fallback); resolve(); };
+    });
   };
   L.anims.push(dt => {
     slab.position.x += ((open ? 2.15 : 0) - slab.position.x) * Math.min(1, dt * 6);
     buttonTime = Math.max(0, buttonTime - dt);
     button.position.z = .111 - Math.sin(Math.PI * buttonTime / .2) * .023;
     if (arrival) {
-      arrival.time += dt;
+      arrival.time = (performance.now() - arrival.start) / 1000;
       showTeam();
-      if (arrival.time > 1.4) {
-        for (const id of arrival.ids) ctx.play(id, 'idle');
-        arrival = null; showTeam();
-      }
+      if (arrival.time >= 1.35) finishArrival(arrival);
     }
   });
   L.shots = {
     wide: shot([.08, 1.66, 4.13], [0, 1.22, -2.45], 57),
     'first-group': shot([-.43, 1.66, 3.17], [-.44, 1.22, -1.32], 61),
     reunion: shot([.025, 1.8, 4.57], [0, 1.15, -.78], 70),
-    threshold: shot([.08, 1.59, -1.98], [.10, 1.38, -5.2], 53),
+    threshold: shot([.08, 1.59, -2.04], [.10, 1.38, -5.2], 53),
     scout: shot([-.85, 1.73, 1.06], [-1.21, 1.42, -1.02], 48),
     medic: shot([-.38, 1.65, .34], [-.57, 1.43, -1.69], 48),
     ranger: shot([-.25, 1.65, 2.38], [-.71, 1.43, .44], 48),
     eliHere: shot([.93, 1.68, 1.14], [1.32, 1.42, -.71], 48),
     beacon: shot([1.62, 1.66, .05], [1.57, 1.15, -2.26], 52),
-    latch: shot([1.26, 1.65, .25], [1.45, 1.16, -2.26], 57),
+    latch: shot([2.31, 1.71, -.42], [1.62, 1.15, -2.26], 56),
     safetyNotice: shot([-1.73, 1.80, -.13], [-1.77, 1.36, -2.36], 50),
     powerLog: shot([2.4, 2.15, -.10], [2.41, 1.65, -2.36], 52),
     map: shot([-1.73, 1.87, -.22], [-1.83, 1.42, -2.36], 50),
@@ -258,7 +285,7 @@ export function buildPad(ctx) {
   function placeFlight() {
     const leaving = mode === 'dark';
     flight.position.set(leaving ? -.7 - time * .53 : -3.98 + time * .44, leaving ? 4.2 + time * .15 : 4.8 - time * .14, leaving ? -17 - time * .38 : -22 + time * .60);
-    flight.rotation.y = leaving ? -.65 : -.32;
+    flight.rotation.y = leaving ? Math.atan2(-.38, .53) : Math.atan2(.60, -.44);
   }
   L.fx.reset = state => {
     mode = state || 'approach'; time = 0; placeFlight();

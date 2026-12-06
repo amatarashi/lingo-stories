@@ -219,31 +219,44 @@ export function createStage(canvas) {
     }
     // a VRM head bone may have its own rest rotation: remember it so "look at" starts from the real forward direction
     o.updateMatrixWorld(true);
-    if (def.stationBadge) {
-      const chest = o.getObjectByName('Chest');
-      if (chest) {
-        const id = def.stationBadge;
-        const map = canvasTex(96, 96, g => {
-          g.fillStyle = '#263841'; g.fillRect(0, 0, 96, 96);
-          g.strokeStyle = '#a7bbb6'; g.lineWidth = 5; g.strokeRect(4, 4, 88, 88);
-          g.fillStyle = '#edf0dc';
-          if (id === 'bird') {
-            g.beginPath(); g.moveTo(12, 39); g.lineTo(32, 45); g.lineTo(48, 57);
-            g.lineTo(67, 45); g.lineTo(84, 36); g.lineTo(72, 59);
-            g.lineTo(48, 75); g.lineTo(26, 59); g.fill();
-          } else {
-            g.font = 'bold 50px sans-serif'; g.textAlign = 'center'; g.fillText(id, 48, 65);
-          }
-        });
-        const badge = new THREE.Mesh(new THREE.PlaneGeometry(.087, .087), new THREE.MeshBasicMaterial({ map }));
-        const point = chest.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(id === 'bird' ? -.217 : -.095, .03, id === 'bird' ? .113 : .143));
-        chest.add(badge); badge.position.copy(chest.worldToLocal(point));
-        badge.quaternion.copy(chest.getWorldQuaternion(new THREE.Quaternion()).invert());
-        badge.scale.setScalar(1 / chest.getWorldScale(new THREE.Vector3()).x);
-      }
-    }
     const headRest = vrm ? headBone.getWorldQuaternion(new THREE.Quaternion()) : null;
     return { o, mixer, acts, head: headBone, headRest, def, cur: null, lookAt: null, face: vrm && !def.silhouette ? makeFace(o, vrm.faces) : null };
+  }
+
+  // The idle expedition cast uses one posed mesh per person. Keep the rig for
+  // speaking and walking so there is no skinning cost for people in the background.
+  const uniformMaterial = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: GRAD });
+  function bakeIdleUniform(root) {
+    root.updateMatrixWorld(true);
+    const pieces = [];
+    root.traverse(m => { if (m.isSkinnedMesh) pieces.push(m); });
+    if (pieces.length < 2 || pieces.some(m => Array.isArray(m.material) || m.material.map)) return;
+    const inverseRoot = root.matrixWorld.clone().invert();
+    const point = new THREE.Vector3();
+    const geos = pieces.map(m => {
+      m.skeleton.update();
+      const transform = inverseRoot.clone().multiply(m.matrixWorld);
+      const index = m.geometry.index;
+      const count = index?.count ?? m.geometry.attributes.position.count;
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        m.getVertexPosition(index ? index.getX(i) : i, point).applyMatrix4(transform).toArray(positions, i * 3);
+        m.material.color.toArray(colors, i * 3);
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geometry.computeVertexNormals();
+      return geometry;
+    });
+    const geometry = mergeGeometries(geos, false);
+    for (const g of geos) g.dispose();
+    if (!geometry) return;
+    const shell = new THREE.Mesh(geometry, uniformMaterial);
+    shell.visible = false;
+    root.add(shell);
+    return { shell, pieces, idle: false };
   }
 
   // -------- locations
@@ -282,6 +295,10 @@ export function createStage(canvas) {
       scene.add(ch.o); L.chars[id] = ch;
       if (L.charTargets?.includes(id)) L.clues[id] = ch.o; // people the player can tap ("find Fiona")
       play(id, ch.base, 0, L);
+      if (MOBILE && L.mobileBudget) {
+        ch.mixer.update(.32);
+        ch.idleUniform = bakeIdleUniform(ch.o);
+      }
       ch.shadow = add(new THREE.CircleGeometry(0.42, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.35, depthWrite: false }), spot.pos[0], 0.01, spot.pos[2], scene, { rot: [-Math.PI / 2, 0, 0] });
       tick();
     }
@@ -371,11 +388,12 @@ export function createStage(canvas) {
     if (!raw) return;
     let s = raw; if (portrait() && raw.portrait) s = { ...raw.portrait, portrait: true };
     if (name === loc.wide) panGoal = savedPan; else { if (shotName === loc.wide) savedPan = panGoal; panGoal = 0; }
+    const changed = shotName !== name;
     shotName = name;
     fovGoal = s.fov || baseFov();
     goal.at.set(...s.at); goal.pos.set(...s.pos);
     if (portrait() && !s.portrait && !s.fixed && !loc.chars[name] && !loc.chars[name.replace('-close', '')]) goal.pos.sub(goal.at).multiplyScalar(1.25).add(goal.at);
-    if (instant) { cur.pos.copy(goal.pos); cur.at.copy(goal.at); camera.fov = fovGoal; camera.updateProjectionMatrix(); }
+    if (instant || (loc.cutShots && changed)) { cur.pos.copy(goal.pos); cur.at.copy(goal.at); camera.fov = fovGoal; camera.updateProjectionMatrix(); }
   }
 
   // -------- tapping clues
@@ -527,7 +545,7 @@ export function createStage(canvas) {
     if (next === budgeted) return;
     budgeted = next;
     frames = acc = 0;
-    renderer.setPixelRatio(budgeted ? Math.min(topDpr, 1.2) : ratio);
+    renderer.setPixelRatio(budgeted ? Math.min(topDpr, 1) : ratio);
     resize();
   }
   const clock = new THREE.Clock(); let t = 0, paused = false, lastFrame = 0;
@@ -539,6 +557,15 @@ export function createStage(canvas) {
     if (!budgeted) adapt(dt);
     for (const ch of Object.values(loc.chars)) {
       if (!ch.o.visible) continue;
+      if (ch.idleUniform) {
+        const idle = !ch.talking && ch.curName === 'idle';
+        if (idle !== ch.idleUniform.idle) {
+          ch.idleUniform.idle = idle;
+          ch.idleUniform.shell.visible = idle;
+          for (const m of ch.idleUniform.pieces) m.visible = !idle;
+        }
+        if (idle) continue;
+      }
       ch.mixer.update(dt);
       applyLook(ch, dt * 1.5);
       ch.face?.update(dt, ch.talking);
@@ -550,7 +577,8 @@ export function createStage(canvas) {
     if (Math.abs(camera.fov - fovGoal) > 0.05) { camera.fov += (fovGoal - camera.fov) * k; camera.updateProjectionMatrix(); }
     shakeT = Math.max(0, shakeT - dt);
     const sh = shakeT * 0.12;
-    camera.position.set(cur.pos.x + Math.sin(t * 0.31) * 0.03 + (Math.random() - 0.5) * sh, cur.pos.y + Math.sin(t * 0.23) * 0.02 + (Math.random() - 0.5) * sh, cur.pos.z);
+    const drift = loc.cutShots ? 0 : 1;
+    camera.position.set(cur.pos.x + drift * Math.sin(t * 0.31) * 0.03 + (Math.random() - 0.5) * sh, cur.pos.y + drift * Math.sin(t * 0.23) * 0.02 + (Math.random() - 0.5) * sh, cur.pos.z);
     aimCamera(camera, cur.at, panCur);
     // far markers grow, so a '?' across the room is still as easy to see and tap as a near one
     for (const sp of Object.values(loc.markers)) if (sp.visible) { const d = Math.max(1, camera.position.distanceTo(sp.position) / 3.2); sp.scale.setScalar(((sp.userData.small ? 0.2 : 0.4) + Math.sin(t * 4) * (sp.userData.small ? 0.02 : 0.04)) * d); }
