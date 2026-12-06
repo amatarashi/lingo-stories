@@ -7,7 +7,7 @@ import { lookup, registerWords, trackedInfo, trackedKeys } from '../engine/lex.j
 import { pronunciation } from '../engine/pronunciation.js';
 import { S, save, meet, dueWords, mastery, MASTERY, daysUntil, countLine, markDay, finishEpisode, savedWordKey, saveWord } from '../engine/vocab.js';
 import { unlock, startRain, startMusic, setMusic, setMood, ambience, duck, sfx, speak } from '../engine/sound.js';
-import { playLine, stopLine, voiceState } from '../engine/voice.js';
+import { playLine, stopLine, voiceState, voiceTime } from '../engine/voice.js';
 import { renderSavedWords } from './saved-words.js';
 
 const tg = window.Telegram?.WebApp;
@@ -213,9 +213,11 @@ function clearSpeaking(who) {
 function voice(line) {
   const c = charOf(line.who);
   if (!voiceState.on || !c.voice) return 0;
-  duck(true);
-  por.classList.add('talk'); world.talk(line.who, true);
-  return playLine(c.voice, L(line.text), () => clearSpeaking(line.who));
+  return playLine(c.voice, L(line.text), undefined, playing => {
+    if (!playing) { clearSpeaking(line.who); return; }
+    duck(true);
+    por.classList.add('talk'); world.talk(line.who, true, voiceTime);
+  });
 }
 
 function finishLine() {

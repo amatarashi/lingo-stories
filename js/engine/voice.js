@@ -15,15 +15,20 @@ export function voiceKey(voice, text) {
 }
 
 const BASE = new URL('../../assets/voice/', import.meta.url).href;
-let current = null;
+let current = null, audible = null;
 export const voiceState = { on: true, volume: 1 };
 
 // play a line; resolves with its duration in seconds (0 if there is no file or voice is off)
-export function playLine(voice, text, onEnd) {
+export function playLine(voice, text, onEnd, onAudible) {
   stopLine();
   if (!voice || !voiceState.on) return Promise.resolve(0);
   const a = new Audio(BASE + voiceKey(voice, text) + '.mp3');
   a.volume = voiceState.volume; current = a;
+  audible = onAudible;
+  if (onAudible) {
+    a.addEventListener('playing', () => { if (current === a) onAudible(true); });
+    a.addEventListener('waiting', () => { if (current === a) onAudible(false); });
+  }
   return new Promise(res => {
     const finish = duration => {
       clearTimeout(timeout);
@@ -45,5 +50,14 @@ export function playLine(voice, text, onEnd) {
     a.play().catch(fail);
   });
 }
-export function stopLine() { if (current) { current.pause(); current = null; } }
+export function stopLine() {
+  if (!current) return;
+  const audio = current, notify = audible;
+  current = audible = null;
+  audio.pause();
+  notify?.(false);
+}
+export function voiceTime() {
+  return current && !current.paused && current.readyState >= 2 ? current.currentTime : null;
+}
 export const isPlaying = () => !!current && !current.paused;

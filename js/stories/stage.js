@@ -201,7 +201,7 @@ export function createStage(canvas) {
   }
   // Fit the mouth to the head's skin surface. It follows the head bone and
   // opens slightly with the speaking animation.
-  const mouthPaint = new THREE.MeshBasicMaterial({ color: '#743e39', side: THREE.DoubleSide });
+  const mouthPaint = new THREE.MeshBasicMaterial({ color: '#643934', side: THREE.DoubleSide });
   function makeMouth(root, headBone) {
     let skin;
     root.traverse(m => {
@@ -397,6 +397,15 @@ export function createStage(canvas) {
       tick();
     }
     mergeStatics(scene, statics);
+    if (L.cinematic) {
+      const castRoots = new Set(Object.values(L.chars).flatMap(ch => [ch.o, ch.shadow]));
+      L.cameraSolids = [];
+      scene.traverse(o => {
+        if (!o.isMesh || o.material.transparent || Array.isArray(o.material)) return;
+        for (let parent = o; parent; parent = parent.parent) if (castRoots.has(parent)) return;
+        L.cameraSolids.push(o);
+      });
+    }
     checkContext();
     renderer.compile(scene, camera);
     checkContext();
@@ -404,20 +413,43 @@ export function createStage(canvas) {
     return L;
   }
 
-  // switch location; fades through black unless instant
+  // The expedition uses a photographed frame when rooms cannot share a camera
+  // path. The old picture blends directly into the next rendered view.
   const fade = document.createElement('div');
   fade.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4;transition:opacity .45s ease';
-  document.body.appendChild(fade);
+  const previousFrame = document.createElement('canvas');
+  previousFrame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4';
+  previousFrame.hidden = true;
+  previousFrame.setAttribute('aria-hidden', 'true');
+  document.body.append(fade, previousFrame);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let shotFade, sceneChange = 0;
-  function cancelShotFade(clear = true) {
-    if (shotFade) {
-      clearTimeout(shotFade.swap);
-      clearTimeout(shotFade.done);
-      shotFade.resolve();
-      shotFade = null;
-    }
-    if (clear) fade.style.opacity = '0';
+  let viewTransition, sceneChange = 0;
+  function endView(view = viewTransition) {
+    if (!view || view !== viewTransition) return;
+    viewTransition = null;
+    view.animation?.cancel();
+    previousFrame.hidden = true;
+    view.resolve();
+  }
+  function dissolveView(commit) {
+    endView();
+    if (reduceMotion.matches || renderer.getContext().isContextLost()) { commit(); return; }
+    fade.style.opacity = '0';
+    previousFrame.width = canvas.width;
+    previousFrame.height = canvas.height;
+    const picture = previousFrame.getContext('2d');
+    if (!picture) { commit(); return; }
+    renderer.render(loc.scene, camera);
+    picture.drawImage(canvas, 0, 0);
+    commit();
+    renderer.render(loc.scene, camera);
+    previousFrame.hidden = false;
+    return new Promise(resolve => {
+      const animation = previousFrame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'ease-in-out', fill: 'forwards' });
+      const view = { animation, resolve };
+      viewTransition = view;
+      animation.finished.then(() => endView(view), () => endView(view));
+    });
   }
   async function enter(key, startShot = 'wide', instant = false, reset) {
     const L = locs[key];
@@ -428,23 +460,23 @@ export function createStage(canvas) {
       await shot(startShot, instant);
       return;
     }
-    cancelShotFade(false);
-    const cinematic = !reduceMotion.matches && !!(L.cinematic || loc?.cinematic);
-    const fadeTime = cinematic ? 390 : 450;
-    fade.style.transitionDuration = fadeTime + 'ms';
-    if (loc && !instant) { fade.style.opacity = '1'; await new Promise(r => setTimeout(r, fadeTime + 25)); }
+    endView();
+    function switchLocation() {
+      if (loc) { setExplore(null); loc.exploring = null; }
+      loc = L; panGoal = panCur = savedPan = 0;
+      if (reset) L.fx.reset?.(reset === true ? undefined : reset);
+      updateRenderBudget();
+      shot(startShot, true);
+    }
+    if (loc && !instant && (L.cinematic || loc.cinematic)) {
+      await dissolveView(switchLocation);
+      return;
+    }
+    if (loc && !instant) { fade.style.opacity = '1'; await new Promise(r => setTimeout(r, 480)); }
     if (change !== sceneChange) return;
-    if (loc) { setExplore(null); loc.exploring = null; }
-    loc = L; panGoal = panCur = savedPan = 0;
-    if (reset) L.fx.reset?.(reset === true ? undefined : reset);
-    updateRenderBudget();
-    shot(startShot, true);
-    if (!instant) {
-      await new Promise(r => setTimeout(r, 42));
-      if (change !== sceneChange) return;
-      fade.style.opacity = '0';
-      if (cinematic) await new Promise(r => setTimeout(r, fadeTime));
-    } else fade.style.opacity = '0';
+    switchLocation();
+    if (!instant) await new Promise(r => setTimeout(r, 42));
+    if (change === sceneChange) fade.style.opacity = '0';
   }
 
   // -------- animation control
@@ -495,6 +527,33 @@ export function createStage(canvas) {
       cam.lookAt(target.x + pan, target.y, target.z);
     }
   }
+  // Check a corridor around the lens and the space occupied by the cast
+  // before moving between two authored shots.
+  const cameraRay = new THREE.Raycaster();
+  function clearCameraPath(from, to) {
+    const direction = to.clone().sub(from);
+    const length = direction.length();
+    if (length < .035) return true;
+    const horizontal = new THREE.Vector2(direction.x, direction.z);
+    const span = horizontal.lengthSq();
+    for (const { o } of Object.values(loc.chars)) {
+      if (!o.visible) continue;
+      const dx = o.position.x - from.x, dz = o.position.z - from.z;
+      const part = span ? THREE.MathUtils.clamp((dx * horizontal.x + dz * horizontal.y) / span, 0, 1) : 0;
+      const y = from.y + direction.y * part - o.position.y;
+      if (y > -.10 && y < 2.03 &&
+          Math.hypot(dx - horizontal.x * part, dz - horizontal.y * part) < .37) return false;
+    }
+    const side = new THREE.Vector3(-direction.z, 0, direction.x).normalize().multiplyScalar(.14);
+    direction.divideScalar(length);
+    loc.scene.updateMatrixWorld(true);
+    cameraRay.near = .012; cameraRay.far = length;
+    for (const offset of [-1, 0, 1]) {
+      cameraRay.set(from.clone().addScaledVector(side, offset), direction);
+      if (cameraRay.intersectObjects(loc.cameraSolids, false).length) return false;
+    }
+    return true;
+  }
   function shot(name, instant = false) {
     if (!loc) return;
     let raw;
@@ -511,27 +570,24 @@ export function createStage(canvas) {
     if (portrait() && !s.portrait && !s.fixed && !loc.chars[name] && !loc.chars[name.replace('-close', '')]) goal.pos.sub(goal.at).multiplyScalar(1.25).add(goal.at);
     function settle() {
       cur.pos.copy(goal.pos); cur.at.copy(goal.at); panCur = panGoal;
-      camera.fov = fovGoal; camera.updateProjectionMatrix();
+      camera.position.copy(cur.pos); aimCamera(camera, cur.at, panCur);
+      camera.fov = fovGoal; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     }
     if (instant) { settle(); return; }
     if (!loc.cinematic || !changed) return;
-    if (reduceMotion.matches) { cancelShotFade(); settle(); return; }
-    // A small change in framing can move naturally. A change of viewpoint
-    // through the room is covered, so the lens never passes through the cast.
-    if (!shotFade && cur.pos.distanceTo(goal.pos) < .48 &&
-        cur.at.distanceTo(goal.at) < .8) return;
-    cancelShotFade(false);
-    fade.style.transitionDuration = '320ms';
-    fade.style.opacity = '1';
+    endView();
+    if (reduceMotion.matches) { settle(); return; }
+    const from = camera.position.clone();
+    const to = goal.pos.clone().add(new THREE.Vector3(panGoal, 0, 0));
+    if (!clearCameraPath(from, to)) return dissolveView(settle);
+    const finalCamera = camera.clone();
+    finalCamera.position.copy(goal.pos); aimCamera(finalCamera, goal.at, panGoal);
+    const duration = THREE.MathUtils.clamp(540 + from.distanceTo(to) * 145, 540, 1200);
     return new Promise(resolve => {
-      shotFade = {
-        resolve,
-        swap: setTimeout(() => {
-          settle();
-          shotFade.swapped = true;
-          fade.style.opacity = '0';
-        }, 342),
-        done: setTimeout(() => { shotFade = null; resolve(); }, 688),
+      viewTransition = {
+        resolve, start: performance.now(), duration, from, to,
+        before: camera.quaternion.clone(), after: finalCamera.quaternion.clone(),
+        fov: camera.fov, settle,
       };
     });
   }
@@ -574,7 +630,7 @@ export function createStage(canvas) {
   addEventListener('pointerup', () => { dragX = null; });
   canvas.addEventListener('pointercancel', () => { down = null; dragX = null; });
   canvas.addEventListener('pointerup', e => {
-    if (!down || shotFade || !loc?.exploring?.length || !tapHandler) return;
+    if (!down || viewTransition || !loc?.exploring?.length || !tapHandler) return;
     const dx = e.clientX - down[0], dy = e.clientY - down[1];
     down = null;
     if (turnHandler && Math.abs(dx) >= 28 && Math.abs(dx) > Math.abs(dy)) {
@@ -656,9 +712,11 @@ export function createStage(canvas) {
       else ch.lookAt = head(loc, who).clone();
     }
   }
-  function talk(who, on) {
+  function talk(who, on, voiceTime) {
     const ch = loc?.chars[who]; if (!ch) return;
     ch.talking = on;
+    ch.voiceTime = on ? voiceTime : undefined;
+    if (!on && ch.mouth) ch.mouth.scale.y = .55;
     if (on && !ONESHOT.has(ch.curName) && !['fold', 'phone', 'no', 'sit'].includes(ch.curName)) play(who, 'talk');
     if (!on && ch.curName === 'talk') play(who, ch.base);
   }
@@ -718,26 +776,39 @@ export function createStage(canvas) {
         if (ch.mouth) ch.mouth.visible = !idle;
         if (idle) continue;
       }
-      if (ch.mouth) ch.mouth.scale.y = ch.talking ? 1 + .82 * Math.abs(Math.sin(t * 15) * Math.sin(t * 9)) : 1;
+      if (ch.mouth) {
+        const seconds = ch.voiceTime?.();
+        ch.mouth.scale.y = seconds == null ? .55 : .55 + .88 * Math.abs(Math.sin(seconds * 19) * Math.sin(seconds * 11));
+      }
       ch.mixer.update(dt);
       applyLook(ch, dt * 1.5);
       ch.face?.update(dt, ch.talking);
     }
     for (const f of loc.anims) f(dt, t);
-    const k = 1 - Math.pow(loc.cinematic ? .09 : .02, dt);
-    if (!shotFade || shotFade.swapped) {
+    const moving = viewTransition?.settle && viewTransition;
+    if (moving) {
+      const time = Math.min(1, (performance.now() - moving.start) / moving.duration);
+      const ease = time * time * (3 - 2 * time);
+      camera.position.lerpVectors(moving.from, moving.to, ease);
+      cur.pos.copy(camera.position);
+      camera.quaternion.slerpQuaternions(moving.before, moving.after, ease);
+      camera.fov = THREE.MathUtils.lerp(moving.fov, fovGoal, ease);
+      camera.updateProjectionMatrix();
+      if (time === 1) { moving.settle(); endView(moving); }
+    } else {
+      const k = 1 - Math.pow(loc.cinematic ? .09 : .02, dt);
       cur.pos.lerp(goal.pos, k); cur.at.lerp(goal.at, k);
       panCur += (panGoal - panCur) * k;
       if (Math.abs(camera.fov - fovGoal) > .05) {
         camera.fov += (fovGoal - camera.fov) * k;
         camera.updateProjectionMatrix();
       }
+      shakeT = Math.max(0, shakeT - dt);
+      const sh = shakeT * .12;
+      const drift = loc.cinematic ? 0 : 1;
+      camera.position.set(cur.pos.x + drift * Math.sin(t * .31) * .03 + (Math.random() - .5) * sh, cur.pos.y + drift * Math.sin(t * .23) * .02 + (Math.random() - .5) * sh, cur.pos.z);
+      aimCamera(camera, cur.at, panCur);
     }
-    shakeT = Math.max(0, shakeT - dt);
-    const sh = shakeT * 0.12;
-    const drift = loc.cinematic ? 0 : 1;
-    camera.position.set(cur.pos.x + drift * Math.sin(t * 0.31) * 0.03 + (Math.random() - 0.5) * sh, cur.pos.y + drift * Math.sin(t * 0.23) * 0.02 + (Math.random() - 0.5) * sh, cur.pos.z);
-    aimCamera(camera, cur.at, panCur);
     // far markers grow, so a '?' across the room is still as easy to see and tap as a near one
     for (const sp of Object.values(loc.markers)) if (sp.visible) { const d = Math.max(1, camera.position.distanceTo(sp.position) / 3.2); sp.scale.setScalar(((sp.userData.small ? 0.2 : 0.4) + Math.sin(t * 4) * (sp.userData.small ? 0.02 : 0.04)) * d); }
     try {
@@ -759,7 +830,7 @@ export function createStage(canvas) {
     preloadAssets, makePortraits, portraits,
     pause: v => {
       paused = v;
-      if (v) { sceneChange++; cancelShotFade(); }
+      if (v) { sceneChange++; endView(); fade.style.opacity = '0'; }
       else clock.getDelta();
     },
     get info() { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr: renderer.getPixelRatio(), loc: loc?.key }; },
