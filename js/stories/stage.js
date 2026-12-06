@@ -29,15 +29,48 @@ const GRAD_SOFT = (() => {
   const d = new Uint8Array([178, 214, 240, 255]);
   const t = new THREE.DataTexture(d, 4, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 })();
+const GRAD_CAST = (() => {
+  const d = new Uint8Array([105, 161, 218, 254]);
+  const t = new THREE.DataTexture(d, 4, 1, THREE.RedFormat);
+  t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+})();
 export const toonMap = (map, o = {}) => new THREE.MeshToonMaterial({ map, gradientMap: GRAD, ...o });
 // a little colour grading so every model sits in the same palette (warm interior, slightly desaturated)
 function grade(c) {
   const hsl = {}; c.getHSL(hsl);
   return new THREE.Color().setHSL(hsl.h, hsl.s * 0.82, Math.min(0.92, hsl.l * 1.04 + 0.015)).lerp(new THREE.Color('#ffb070'), 0.06);
 }
-export function toonify(root, { skinned = false, tint = {}, meshTint = {}, dark = false, painted = false } = {}) {
+function softenNormals(geometry) {
+  const pos = geometry.attributes.position, normals = geometry.attributes.normal;
+  if (!pos || !normals) return;
+  const buckets = new Map(), smoothed = new Float32Array(normals.count * 3);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), sum = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    const key = [pos.getX(i), pos.getY(i), pos.getZ(i)].map(x => Math.round(x * 1e5)).join(',');
+    let group = buckets.get(key);
+    if (!group) buckets.set(key, group = []);
+    group.push(i);
+  }
+  for (const group of buckets.values()) {
+    for (const i of group) {
+      a.fromBufferAttribute(normals, i); sum.copy(a);
+      for (const j of group) {
+        if (j === i) continue;
+        b.fromBufferAttribute(normals, j);
+        if (a.dot(b) > .40) sum.add(b);
+      }
+      sum.normalize().toArray(smoothed, i * 3);
+    }
+  }
+  geometry.setAttribute('normal', new THREE.BufferAttribute(smoothed, 3));
+}
+export function toonify(root, { skinned = false, tint = {}, meshTint = {}, dark = false, painted = false, soft = false } = {}) {
   root.traverse(o => {
     if (!o.isMesh) return;
+    if (soft && !Array.isArray(o.material) && /^(Skin|Hair)/i.test(o.material.name)) {
+      o.geometry = o.geometry.clone();
+      softenNormals(o.geometry);
+    }
     const conv = m => {
       const color = (meshTint[o.name] || meshTint[o.parent?.name])?.[m.name] || tint[m.name];
       let base = color ? new THREE.Color(color) : grade(m.color.clone());
@@ -45,7 +78,7 @@ export function toonify(root, { skinned = false, tint = {}, meshTint = {}, dark 
       // textured characters (image-to-3D, Backstage): keep the painted texture, only toon-shade it
       // VRoid recolours (Shader Color) live in the material colour, not in the texture, so painted models keep it
       if (skinned && m.map && !dark) return new THREE.MeshToonMaterial({ map: m.map, color: color ? new THREE.Color(color) : painted ? m.color.clone() : new THREE.Color('#ffffff'), gradientMap: painted ? GRAD_SOFT : GRAD, name: m.name, transparent: m.transparent, alphaTest: m.alphaTest, side: m.side, depthWrite: m.depthWrite });
-      return skinned ? new THREE.MeshToonMaterial({ color: base, gradientMap: GRAD, name: m.name }) : toon(base);
+      return skinned ? new THREE.MeshToonMaterial({ color: base, gradientMap: soft ? GRAD_CAST : GRAD, name: m.name }) : toon(base);
     };
     o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
   });
@@ -166,12 +199,71 @@ export function createStage(canvas) {
     }
     return lib;
   }
+  // Fit the mouth to the head's skin surface. It follows the head bone and
+  // opens slightly with the speaking animation.
+  const mouthPaint = new THREE.MeshBasicMaterial({ color: '#743e39', side: THREE.DoubleSide });
+  function makeMouth(root, headBone) {
+    let skin;
+    root.traverse(m => {
+      if (m.isSkinnedMesh && m.material.name === 'Skin' && /Head/i.test(m.parent?.name + ' ' + m.name)) skin = m;
+    });
+    if (!skin || !headBone) return null;
+    skin.skeleton.update();
+    const bounds = new THREE.Box3();
+    const point = new THREE.Vector3();
+    for (let i = 0; i < skin.geometry.attributes.position.count; i++) {
+      skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld);
+      bounds.expandByPoint(point);
+    }
+    const size = bounds.getSize(new THREE.Vector3());
+    if (size.x < .06 || size.y < .10 || size.y > .55) return null;
+    const center = bounds.getCenter(new THREE.Vector3());
+    const ray = new THREE.Raycaster();
+    const front = new THREE.Vector3(0, 0, -1);
+    const surface = (x, y) => {
+      ray.set(new THREE.Vector3(center.x + x, center.y + y, bounds.max.z + .16), front);
+      const hit = ray.intersectObject(skin, false)[0];
+      return hit && hit.point.add(new THREE.Vector3(0, 0, .003));
+    };
+    let middle, positions;
+    const indices = [];
+    // The exported head meshes include different amounts of neck. Choose
+    // the lowest position that supports the full mouth on the face.
+    for (const fraction of [.24, .29, .33, .38, .42]) {
+      center.y = bounds.min.y + size.y * fraction;
+      const origin = surface(0, 0);
+      if (!origin) continue;
+      const samples = [];
+      for (let i = 0; i < 5; i++) {
+        const t = i / 2 - 1, shape = Math.max(.18, 1 - t * t);
+        for (const sign of [-1, 1]) {
+          const sample = surface(t * size.x * .135, sign * .0032 * shape);
+          if (sample) samples.push(sample.x - origin.x, sample.y - origin.y, sample.z - origin.z);
+        }
+      }
+      if (samples.length === 30) { middle = origin; positions = samples; break; }
+    }
+    if (!positions) return null;
+    for (let i = 0; i < 8; i += 2) indices.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setIndex(indices);
+    const mouth = new THREE.Mesh(geometry, mouthPaint);
+    const fit = new THREE.Group();
+    headBone.add(fit);
+    fit.position.copy(headBone.worldToLocal(middle));
+    fit.quaternion.copy(headBone.getWorldQuaternion(new THREE.Quaternion()).invert());
+    fit.scale.setScalar(1 / headBone.getWorldScale(new THREE.Vector3()).x);
+    fit.add(mouth);
+    return mouth;
+  }
+
   const clipCache = {};
-  async function makeChar(def) {
+  async function makeChar(def, fittedMouth = false) {
     const g = await loadOnce(modelFile(def));
     let o = SkeletonUtils.clone(g.scene);
     const vrm = o.userData.vrm;
-    toonify(o, { skinned: true, tint: def.tint, meshTint: def.meshTint, dark: def.silhouette, painted: !!vrm });
+    toonify(o, { skinned: true, tint: def.tint, meshTint: def.meshTint, dark: def.silhouette, painted: !!vrm, soft: !!def.meshTint && !vrm });
     o.traverse(m => { if (m.isMesh) { m.castShadow = !MOBILE; m.frustumCulled = false; } });
     if (vrm?.flip) { const w = new THREE.Group(); o.rotation.y = Math.PI; w.add(o); o = w; }
     clipCache[def.model] ||= retarget(o, lib.src, lib.clips, lib.rest, vrm ? { map: vrmMap(vrm.bones), mappedOnly: true } : undefined);
@@ -220,12 +312,13 @@ export function createStage(canvas) {
     // a VRM head bone may have its own rest rotation: remember it so "look at" starts from the real forward direction
     o.updateMatrixWorld(true);
     const headRest = vrm ? headBone.getWorldQuaternion(new THREE.Quaternion()) : null;
-    return { o, mixer, acts, head: headBone, headRest, def, cur: null, lookAt: null, face: vrm && !def.silhouette ? makeFace(o, vrm.faces) : null };
+    const mouth = fittedMouth && def.voice && def.meshTint ? makeMouth(o, headBone) : null;
+    return { o, mixer, acts, head: headBone, headRest, def, mouth, cur: null, lookAt: null, face: vrm && !def.silhouette ? makeFace(o, vrm.faces) : null };
   }
 
   // The idle expedition cast uses one posed mesh per person. Keep the rig for
   // speaking and walking so there is no skinning cost for people in the background.
-  const uniformMaterial = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: GRAD });
+  const uniformMaterial = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: GRAD_CAST });
   function bakeIdleUniform(root) {
     root.updateMatrixWorld(true);
     const pieces = [];
@@ -248,6 +341,7 @@ export function createStage(canvas) {
       geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       geometry.computeVertexNormals();
+      if (/^(Skin|Hair)/i.test(m.material.name)) softenNormals(geometry);
       return geometry;
     });
     const geometry = mergeGeometries(geos, false);
@@ -290,7 +384,7 @@ export function createStage(canvas) {
     build(ctx);
     for (const id of cast) {
       const def = chars[id], spot = L.spots[id]; if (!def?.model || !spot) { tick(); continue; }
-      const ch = await makeChar(def);
+      const ch = await makeChar(def, L.cinematic);
       ch.o.position.set(...spot.pos); ch.o.rotation.y = spot.ry; ch.base = spot.base || 'idle';
       scene.add(ch.o); L.chars[id] = ch;
       if (L.charTargets?.includes(id)) L.clues[id] = ch.o; // people the player can tap ("find Fiona")
@@ -314,21 +408,43 @@ export function createStage(canvas) {
   const fade = document.createElement('div');
   fade.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4;transition:opacity .45s ease';
   document.body.appendChild(fade);
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let shotFade, sceneChange = 0;
+  function cancelShotFade(clear = true) {
+    if (shotFade) {
+      clearTimeout(shotFade.swap);
+      clearTimeout(shotFade.done);
+      shotFade.resolve();
+      shotFade = null;
+    }
+    if (clear) fade.style.opacity = '0';
+  }
   async function enter(key, startShot = 'wide', instant = false, reset) {
     const L = locs[key];
     if (!L) return;
+    const change = ++sceneChange;
     if (L === loc) {
       if (reset) L.fx.reset?.(reset === true ? undefined : reset);
-      shot(startShot, instant);
+      await shot(startShot, instant);
       return;
     }
-    if (loc && !instant) { fade.style.opacity = '1'; await new Promise(r => setTimeout(r, 480)); }
+    cancelShotFade(false);
+    const cinematic = !reduceMotion.matches && !!(L.cinematic || loc?.cinematic);
+    const fadeTime = cinematic ? 390 : 450;
+    fade.style.transitionDuration = fadeTime + 'ms';
+    if (loc && !instant) { fade.style.opacity = '1'; await new Promise(r => setTimeout(r, fadeTime + 25)); }
+    if (change !== sceneChange) return;
     if (loc) { setExplore(null); loc.exploring = null; }
     loc = L; panGoal = panCur = savedPan = 0;
     if (reset) L.fx.reset?.(reset === true ? undefined : reset);
     updateRenderBudget();
     shot(startShot, true);
-    if (!instant) { await new Promise(r => setTimeout(r, 60)); fade.style.opacity = '0'; }
+    if (!instant) {
+      await new Promise(r => setTimeout(r, 42));
+      if (change !== sceneChange) return;
+      fade.style.opacity = '0';
+      if (cinematic) await new Promise(r => setTimeout(r, fadeTime));
+    } else fade.style.opacity = '0';
   }
 
   // -------- animation control
@@ -393,7 +509,31 @@ export function createStage(canvas) {
     fovGoal = s.fov || baseFov();
     goal.at.set(...s.at); goal.pos.set(...s.pos);
     if (portrait() && !s.portrait && !s.fixed && !loc.chars[name] && !loc.chars[name.replace('-close', '')]) goal.pos.sub(goal.at).multiplyScalar(1.25).add(goal.at);
-    if (instant || (loc.cutShots && changed)) { cur.pos.copy(goal.pos); cur.at.copy(goal.at); camera.fov = fovGoal; camera.updateProjectionMatrix(); }
+    function settle() {
+      cur.pos.copy(goal.pos); cur.at.copy(goal.at); panCur = panGoal;
+      camera.fov = fovGoal; camera.updateProjectionMatrix();
+    }
+    if (instant) { settle(); return; }
+    if (!loc.cinematic || !changed) return;
+    if (reduceMotion.matches) { cancelShotFade(); settle(); return; }
+    // A small change in framing can move naturally. A change of viewpoint
+    // through the room is covered, so the lens never passes through the cast.
+    if (!shotFade && cur.pos.distanceTo(goal.pos) < .48 &&
+        cur.at.distanceTo(goal.at) < .8) return;
+    cancelShotFade(false);
+    fade.style.transitionDuration = '320ms';
+    fade.style.opacity = '1';
+    return new Promise(resolve => {
+      shotFade = {
+        resolve,
+        swap: setTimeout(() => {
+          settle();
+          shotFade.swapped = true;
+          fade.style.opacity = '0';
+        }, 342),
+        done: setTimeout(() => { shotFade = null; resolve(); }, 688),
+      };
+    });
   }
 
   // -------- tapping clues
@@ -434,7 +574,7 @@ export function createStage(canvas) {
   addEventListener('pointerup', () => { dragX = null; });
   canvas.addEventListener('pointercancel', () => { down = null; dragX = null; });
   canvas.addEventListener('pointerup', e => {
-    if (!down || !loc?.exploring?.length || !tapHandler) return;
+    if (!down || shotFade || !loc?.exploring?.length || !tapHandler) return;
     const dx = e.clientX - down[0], dy = e.clientY - down[1];
     down = null;
     if (turnHandler && Math.abs(dx) >= 28 && Math.abs(dx) > Math.abs(dy)) {
@@ -545,7 +685,7 @@ export function createStage(canvas) {
     if (next === budgeted) return;
     budgeted = next;
     frames = acc = 0;
-    renderer.setPixelRatio(budgeted ? Math.min(topDpr, 1) : ratio);
+    renderer.setPixelRatio(budgeted ? Math.min(topDpr, 1.65) : ratio);
     resize();
   }
   const clock = new THREE.Clock(); let t = 0, paused = false, lastFrame = 0;
@@ -555,6 +695,17 @@ export function createStage(canvas) {
     lastFrame = now;
     const dt = Math.min(0.05, clock.getDelta()); t += dt;
     if (!budgeted) adapt(dt);
+    else {
+      acc += dt;
+      frames++;
+      if (acc >= 2) {
+        const previous = renderer.getPixelRatio();
+        const fps = frames / acc;
+        const next = fps < 24 ? Math.max(Math.min(topDpr, 1.3), previous - .15) : previous;
+        if (next !== previous) { renderer.setPixelRatio(next); resize(); }
+        frames = acc = 0;
+      }
+    }
     for (const ch of Object.values(loc.chars)) {
       if (!ch.o.visible) continue;
       if (ch.idleUniform) {
@@ -564,20 +715,27 @@ export function createStage(canvas) {
           ch.idleUniform.shell.visible = idle;
           for (const m of ch.idleUniform.pieces) m.visible = !idle;
         }
+        if (ch.mouth) ch.mouth.visible = !idle;
         if (idle) continue;
       }
+      if (ch.mouth) ch.mouth.scale.y = ch.talking ? 1 + .82 * Math.abs(Math.sin(t * 15) * Math.sin(t * 9)) : 1;
       ch.mixer.update(dt);
       applyLook(ch, dt * 1.5);
       ch.face?.update(dt, ch.talking);
     }
     for (const f of loc.anims) f(dt, t);
-    const k = 1 - Math.pow(0.02, dt);
-    cur.pos.lerp(goal.pos, k); cur.at.lerp(goal.at, k);
-    panCur += (panGoal - panCur) * k;
-    if (Math.abs(camera.fov - fovGoal) > 0.05) { camera.fov += (fovGoal - camera.fov) * k; camera.updateProjectionMatrix(); }
+    const k = 1 - Math.pow(loc.cinematic ? .09 : .02, dt);
+    if (!shotFade || shotFade.swapped) {
+      cur.pos.lerp(goal.pos, k); cur.at.lerp(goal.at, k);
+      panCur += (panGoal - panCur) * k;
+      if (Math.abs(camera.fov - fovGoal) > .05) {
+        camera.fov += (fovGoal - camera.fov) * k;
+        camera.updateProjectionMatrix();
+      }
+    }
     shakeT = Math.max(0, shakeT - dt);
     const sh = shakeT * 0.12;
-    const drift = loc.cutShots ? 0 : 1;
+    const drift = loc.cinematic ? 0 : 1;
     camera.position.set(cur.pos.x + drift * Math.sin(t * 0.31) * 0.03 + (Math.random() - 0.5) * sh, cur.pos.y + drift * Math.sin(t * 0.23) * 0.02 + (Math.random() - 0.5) * sh, cur.pos.z);
     aimCamera(camera, cur.at, panCur);
     // far markers grow, so a '?' across the room is still as easy to see and tap as a near one
@@ -599,7 +757,11 @@ export function createStage(canvas) {
     tapClue: k => { if (loc?.exploring?.includes(k)) tapHandler?.(k); },
     shake: (s = 0.5) => { shakeT = s; },
     preloadAssets, makePortraits, portraits,
-    pause: v => { paused = v; if (!v) clock.getDelta(); },
+    pause: v => {
+      paused = v;
+      if (v) { sceneChange++; cancelShotFade(); }
+      else clock.getDelta();
+    },
     get info() { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr: renderer.getPixelRatio(), loc: loc?.key }; },
     get loc() { return loc; },
     fx: (name, v) => loc?.fx[name]?.(v),

@@ -6,20 +6,23 @@ import { toon, toonMap, canvasTex, glow, MOBILE } from '../stage.js';
 export function buildRadio(ctx) {
   const { THREE, L, scene, statics, add, place, box, cyl } = ctx;
   const discovery = ctx.mood === 'discovery';
-  L.mobileBudget = discovery;
-  L.cutShots = discovery;
+  L.cinematic = discovery || ctx.mood === 'expedition';
+  L.mobileBudget = L.cinematic;
   scene.background = new THREE.Color('#05070d');
   scene.fog = new THREE.Fog('#0b1220', 9, 26);
   const W = 6, D = 5, H = 2.7, backZ = -D / 2, leftX = -W / 2, rightX = W / 2;
   const basic = (o = {}) => new THREE.MeshBasicMaterial({ toneMapped: false, ...o });
 
   // ------------------------------------------------ shell: metal grating floor, riveted panels, hazard stripe
-  const floorTex = canvasTex(256, 256, (g, w, h) => {
+  const quality = L.cinematic ? 2 : 1;
+  const floorTex = canvasTex(256 * quality, 256 * quality, (g, w, h) => {
+    g.scale(quality, quality); w /= quality; h /= quality;
     g.fillStyle = '#2b3036'; g.fillRect(0, 0, w, h);
     for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 16) { g.fillStyle = (x + y) % 32 ? '#23272c' : '#30353b'; g.fillRect(x + 2, y + 2, 12, 12); }
     g.strokeStyle = '#16191d'; g.lineWidth = 3; for (let x = 0; x <= w; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); g.beginPath(); g.moveTo(0, x); g.lineTo(w, x); g.stroke(); }
   }, { repeat: [3, 3] });
-  const panelTex = canvasTex(256, 256, (g, w, h) => {
+  const panelTex = canvasTex(256 * quality, 256 * quality, (g, w, h) => {
+    g.scale(quality, quality); w /= quality; h /= quality;
     g.fillStyle = '#7d8893'; g.fillRect(0, 0, w, h);
     for (let x = 0; x < w; x += 128) for (let y = 0; y < h; y += 128) {
       const gr = g.createLinearGradient(x, y, x, y + 128); gr.addColorStop(0, '#8994a0'); gr.addColorStop(1, '#6e7883');
@@ -271,7 +274,11 @@ export function buildRadio(ctx) {
   add(new THREE.SphereGeometry(0.14, 10, 8), toon('#e9e4d6'), rightX - 0.2, 1.72, 0.35);
 
   // ------------------------------------------------ lights
-  scene.add(new THREE.HemisphereLight('#8ea2c4', '#2a2420', 0.9));
+  scene.add(new THREE.HemisphereLight(L.cinematic ? '#aebed8' : '#8ea2c4', L.cinematic ? '#55504f' : '#2a2420', L.cinematic ? 1.34 : .9));
+  if (discovery) {
+    const key = new THREE.DirectionalLight('#ffe9cf', .76);
+    key.position.set(.7, 2.2, 2.1); scene.add(key);
+  }
   const moon = new THREE.DirectionalLight('#9fc0ff', 1.3); moon.position.set(-1.5, 2.5, -6); moon.target.position.set(-1, 0, 1); scene.add(moon, moon.target);
   if (!MOBILE) { moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024); moon.shadow.bias = -0.0008; Object.assign(moon.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 14 }); }
   const lamps = [];

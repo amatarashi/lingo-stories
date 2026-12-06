@@ -23,7 +23,7 @@ export default {
   beats: [
     { type: 'scene', to: 'north', shot: 'first-group', caption: 'N1 · North airlock', reset: 'first-arrived' },
     line('narr', 'The north door is still open. Ivo and two others are inside.', 'Ivo and the two people with him are already inside. You leave the north door open and go back to the radio.', 'Ivo brings his two teammates in from the cold. You leave the north door open so the missing group can enter, and return to the radio.', 'Иво с двумя товарищами уже внутри. Ты оставляешь северную дверь открытой и возвращаешься к рации.', { shot: 'first-group' }),
-    { type: 'scene', to: 'radio', shot: 'radio-close', caption: 'Aurora-7 · Two open lines' },
+    { type: 'scene', to: 'radio', shot: 'radio-close', caption: 'Aurora-7 · Two open lines', reset: { warmedRoom: true } },
     { type: 'fx', fx: 'channel', v: 9 },
     line('crew', 'We can hear you. Open the door.', 'You said you were at the door. We’re here. Open it.', 'You called us to the door. We can still hear you through the speaker, but the door won’t move.', 'Ты звал нас к двери. Мы слышим тебя из динамика, но дверь не открывается.'),
     line('eli', 'Ask what they can see.', 'Ask what they can see. The speaker can repeat you. It can’t answer for them.', 'Ask them something they have to look up and answer. The speaker can repeat your question, but it can’t answer it.', 'Спроси, что у них перед глазами. Динамик повторит вопрос, но не сумеет ответить за них.'),

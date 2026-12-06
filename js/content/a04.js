@@ -33,7 +33,7 @@ const shot = 'radio-close';
 export default {
   id: 'A-04', story: previous.story, title: 'Three Knocks', part: 'Episode 4', icon: '📻',
   chars: arcticCrew, initialSceneState: { warmedRoom: true },
-  scenes: { radio: previous.scenes.radio, north: northEntry },
+  scenes: { radio: { ...previous.scenes.radio, mood: 'expedition' }, north: northEntry },
   endTitle: 'The other door',
   teaser: 'The missing team can hear you. They are at the wrong door.',
   teaserRu: 'Трое пропавших слышат твой голос. Но они стоят у другой двери.',
@@ -74,7 +74,8 @@ export default {
     { type: 'fx', fx: 'knocks' },
     { type: 'task', who: 'narr', shot: 'latch', targets: ['northLatch'],
       steps: [{ do: 'northLatch', sound: 'airlock-slide', text: 'Lift the latch to let the group in.', ru: 'Подними защёлку и впусти команду.' }] },
-    line('narr', 'Three lights stop at the door.', 'Three people step in. The first is wearing a green coat.', 'Three lights stop at the door. You let them in. The first person past you is wearing the green coat from the photograph.', 'У двери останавливаются три фонаря. Первым входит человек в зелёной куртке, как на фотографии.', { shot: 'first-group' }),
+    { type: 'fx', fx: 'first-arrives', shot: 'first-group' },
+  line('narr', 'Three lights stop at the door.', 'Three people step in. The first is wearing a green coat.', 'Three lights stop at the door. You let them in. The first person past you is wearing the green coat from the photograph.', 'У двери останавливаются три фонаря. Первым входит человек в зелёной куртке, как на фотографии.', { shot: 'first-group' }),
     line('scout', 'I carried you in. Where are the other three?', 'I carried you in. Have the other three got here yet?', 'I brought you in. The other three were looking for you. Tell me you’ve seen them.', 'Это я тебя принёс. Остальные трое пошли тебя искать. Скажи, что ты их видел.', { shot: 'scout' }),
     line('medic', 'Ivo, I’ll check his leg.', 'Ivo, keep watch. I’ll check his leg.', 'Ivo, watch the door. I’ll see what I can do about his leg.', 'Иво, присмотри за дверью. Я осмотрю его ногу.', { shot: 'medic' }),
     line('narr', 'You call them. The radio crackles.', 'You call the missing group. The station speaker repeats the end of your call.', 'You press the mic and call the other group. Through the static, the end of your own call comes back from the south.', 'Ты вызываешь вторую группу. Сквозь помехи с юга возвращается конец твоего вызова.'),

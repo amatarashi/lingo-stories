@@ -1,20 +1,57 @@
-import { toon, canvasTex, glow, rainLines } from '../stage.js';
+import { toon, toonMap, canvasTex, glow, rainLines } from '../stage.js';
+
+let paintedWall, treadFloor;
+function stationSurfaces() {
+  paintedWall ||= toonMap(canvasTex(512, 512, (g, w, h) => {
+    const coating = g.createLinearGradient(0, 0, w, h);
+    coating.addColorStop(0, '#81969c'); coating.addColorStop(.58, '#607a84'); coating.addColorStop(1, '#4b6571');
+    g.fillStyle = coating; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 128) {
+      g.fillStyle = '#263d46'; g.fillRect(x, 0, 3, h);
+      g.fillStyle = '#acc0bd'; g.fillRect(x + 3, 0, 2, h);
+      for (let y = 22; y < h; y += 84) {
+        g.fillStyle = '#425b63'; g.beginPath(); g.arc(x + 14, y, 4, 0, 2 * Math.PI); g.fill();
+        g.fillStyle = '#a4b9ba'; g.fillRect(x + 12, y - 2, 4, 1);
+      }
+    }
+    for (let i = 0; i < 980; i++) {
+      const x = (137 * i + i * i) % w, y = (73 * i + 89) % h;
+      g.fillStyle = i % 3 === 0 ? '#d5e0dc20' : '#20364018';
+      g.fillRect(x, y, i % 9 + 1, 1);
+    }
+  }));
+  treadFloor ||= toonMap(canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#354850'; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 128) for (let y = 0; y < h; y += 128) {
+      g.fillStyle = '#192c36'; g.fillRect(x, y, 128, 128);
+      g.fillStyle = (x + y) % 256 ? '#3d555f' : '#364d57'; g.fillRect(x + 4, y + 4, 120, 120);
+      g.strokeStyle = '#7d969931'; g.strokeRect(x + 5.5, y + 5.5, 117, 117);
+      for (let k = 18; k < 116; k += 16) for (let j = 14; j < 111; j += 16) {
+        g.fillStyle = '#8ea4a436'; g.fillRect(x + j, y + k, 7, 2);
+      }
+    }
+  }));
+  return { paintedWall, treadFloor };
+}
 
 function hardware({ THREE, L, scene, add, box }) {
   L.mobileBudget = true;
-  L.cutShots = true;
+  L.cinematic = true;
   L.pan = 0;
-  const panel = toon('#273b47'), steel = toon('#69838a'), dark = toon('#182732');
+  const panel = toon('#394f58'), steel = toon('#8a9b9e'), dark = toon('#253843');
+  const { paintedWall, treadFloor } = stationSurfaces();
   const trim = toon('#ad8154'), seal = toon('#131e24'), rust = toon('#7a3d37');
   const lit = color => new THREE.MeshBasicMaterial({ color });
   const sign = (label, sub, style = 'blue') => new THREE.MeshBasicMaterial({
-    map: canvasTex(512, 192, (g, width, height) => {
+    toneMapped: false,
+    map: canvasTex(768, 288, (g, width, height) => {
+      g.scale(1.5, 1.5); width /= 1.5; height /= 1.5;
       const warning = style === 'warning';
-      g.fillStyle = warning ? '#d9af66' : '#203746'; g.fillRect(0, 0, width, height);
+      g.fillStyle = warning ? '#d9af66' : '#253f51'; g.fillRect(0, 0, width, height);
       g.fillStyle = warning ? '#272923' : '#d6e8e4'; g.fillRect(20, 20, 7, height - 40);
       g.textBaseline = 'middle'; g.font = 'bold 46px sans-serif'; g.fillText(label, 43, 69, width - 65);
       g.fillStyle = warning ? '#493a26' : '#a9bec4';
-      g.font = '26px sans-serif'; g.fillText(sub, 43, 133, width - 65);
+      g.font = 'bold 29px sans-serif'; g.fillText(sub, 43, 133, width - 65);
     }),
   });
   const fixture = (x, y, z, color, intensity) => {
@@ -25,8 +62,8 @@ function hardware({ THREE, L, scene, add, box }) {
     const set = on => { light.intensity = on ? intensity : 0; lens.material.color.set(on ? color : '#465056'); };
     return set;
   };
-  scene.add(new THREE.HemisphereLight('#a9c5d3', '#3f2a21', 1.6));
-  return { panel, steel, dark, trim, seal, rust, lit, sign, fixture };
+  scene.add(new THREE.HemisphereLight('#d5e4e6', '#515257', 1.73));
+  return { panel, steel, dark, trim, seal, rust, lit, sign, fixture, paintedWall, treadFloor };
 }
 
 const firstTeam = ['scout', 'medic', 'tech'];
@@ -36,16 +73,16 @@ const shot = (pos, at, fov = 58) => () => ({ pos, at, fov, fixed: true });
 export function buildEntry(ctx) {
   const { THREE, L, scene, add, box, cyl, mood } = ctx;
   const south = mood === 'south';
-  const { panel, steel, dark, trim, seal, rust, lit, sign, fixture } = hardware(ctx);
+  const { panel, steel, dark, trim, seal, rust, lit, sign, fixture, paintedWall, treadFloor } = hardware(ctx);
   scene.background = new THREE.Color('#132735');
   const wallZ = -2.52;
-  add(box(6.6, .16, 8), dark, 0, -.09, 1.05);
-  add(box(6.6, .15, 8), panel, 0, 3.09, 1.05);
-  add(box(6.6, 3, .15), panel, 0, 1.5, 5);
+  add(box(6.6, .16, 8.9), treadFloor, 0, -.09, 1.5);
+  add(box(6.6, .15, 8.9), panel, 0, 3.09, 1.5);
+  add(box(6.6, 3, .15), panel, 0, 1.5, 5.86);
   for (const x of [-3.22, 3.22]) {
-    add(box(.14, 3, 8), panel, x, 1.5, 1.05);
-    add(box(.17, .55, 8), dark, x, .29, 1.05);
-    add(box(.22, .06, 8), trim, x, .59, 1.05);
+    add(box(.14, 3, 8.9), paintedWall, x, 1.5, 1.5);
+    add(box(.17, .55, 8.9), dark, x, .29, 1.5);
+    add(box(.22, .06, 8.9), trim, x, .59, 1.5);
     for (const z of [-2.45, -.8, .88, 2.56, 4.2]) {
       add(box(.21, 3, .12), steel, x, 1.5, z);
       add(box(.12, .12, 1.12), dark, Math.sign(x) * 3.13, 2.55, z + .59);
@@ -55,13 +92,23 @@ export function buildEntry(ctx) {
       for (const leg of [-.41, .41]) add(box(.14, .47, .12), dark, Math.sign(x) * 2.76, .225, z + leg);
     }
   }
+  for (const [x, z] of [[-2.75, 2.42], [2.75, -.70]]) {
+    add(box(.38, .29, .72), seal, x, .71, z);
+    add(box(.39, .037, .73), steel, x, .87, z);
+    for (const dz of [-.22, .22]) {
+      add(box(.40, .045, .05), trim, x, .9, z + dz);
+      add(box(.03, .15, .05), trim, x + Math.sign(-x) * .19, .76, z + dz);
+    }
+  }
   for (const z of [-2.25, -1.32, -.38, .56, 1.5, 2.44, 3.38, 4.32]) {
     add(box(6.26, .009, .021), steel, 0, .002, z);
     for (const x of [-1.32, 1.32]) add(box(.028, .009, .31), trim, x, .006, z + .22);
   }
   for (const x of [-1.3, 1.3]) add(box(.12, .04, 4), steel, x, 2.96, -.4);
-  fixture(-.86, 2.89, -.84, '#ffd4a2', 17);
-  fixture(.78, 2.89, 2.13, '#adcddd', 16);
+  fixture(-.86, 2.89, -.84, '#ffe4c5', 13);
+  fixture(.78, 2.89, 2.13, '#ccedf6', 13);
+  const fill = new THREE.DirectionalLight('#fff0de', .92);
+  fill.position.set(.1, 2.5, 3.7); scene.add(fill);
   add(box(9, .18, 5), steel, 0, -.10, -5.17);
   add(box(9, 3.7, .14), panel, 0, 1.6, -7.52);
   if (!south) {
@@ -70,7 +117,7 @@ export function buildEntry(ctx) {
     for (const x of [-1.04, 1.04]) add(box(.055, .028, 4.02), steel, x, .015, -5.1);
   }
   // The door fits into the opening; its moving slab parks behind the right jamb.
-  for (const x of [-2.18, 2.18]) add(box(2.26, 3.05, .26), panel, x, 1.51, wallZ);
+  for (const x of [-2.18, 2.18]) add(box(2.26, 3.05, .26), paintedWall, x, 1.51, wallZ);
   for (const x of [-1.08, 1.08]) {
     add(box(.17, 2.57, .33), seal, x, 1.28, wallZ + .06);
     add(box(.07, 2.43, .036), steel, x, 1.32, wallZ + .243);
@@ -81,12 +128,16 @@ export function buildEntry(ctx) {
   add(box(1.11, .355, .035), sign(south ? 'S2 · SOUTH' : 'N1 · NORTH', south ? 'SERVICE LOCK' : 'FIELD AIRLOCK'), 0, 2.79, wallZ + .244);
   const slab = new THREE.Group(); slab.name = 'airlock-door'; slab.position.z = wallZ - .15; scene.add(slab);
   add(box(2.13, 2.45, .13), lit(south ? '#713d39' : '#55707e'), 0, 1.24, 0, slab);
-  const enamel = canvasTex(256, 256, (g, w, h) => {
+  const enamel = canvasTex(512, 512, (g, w, h) => {
+    g.scale(2, 2); w /= 2; h /= 2;
     g.fillStyle = south ? '#643a35' : '#3f5967'; g.fillRect(0, 0, w, h);
     g.strokeStyle = south ? '#825049' : '#607984'; g.lineWidth = 3; g.strokeRect(11, 11, w - 22, h - 22);
-    g.fillStyle = '#07141b16';
+    g.fillStyle = '#07141b20';
     for (let y = 16; y < h - 10; y += 5) g.fillRect(10 + y % 11, y, w - 29 - y % 13, 1);
-    g.fillStyle = '#c9d5d4'; g.font = 'bold 24px sans-serif'; g.fillText(south ? 'S2' : 'N1', 29, 221);
+    g.fillStyle = '#263740'; g.fillRect(23, 174, 76, 52);
+    g.strokeStyle = '#adc1c0'; g.lineWidth = 1; g.strokeRect(25, 176, 72, 48);
+    g.fillStyle = '#e2e8de'; g.font = 'bold 28px sans-serif'; g.fillText(south ? 'S2' : 'N1', 37, 209);
+    g.fillStyle = '#c9d5d4'; g.font = 'bold 8px sans-serif'; g.fillText('AURORA-7', 31, 220);
   });
   const doorSkin = new THREE.MeshBasicMaterial({ map: enamel, toneMapped: false });
   add(box(1.89, 2.15, .043), doorSkin, 0, 1.23, .068, slab);
@@ -95,15 +146,25 @@ export function buildEntry(ctx) {
   add(box(2.28, .026, .057), seal, 0, .112, wallZ - .09);
   add(box(2.29, .07, .19), steel, 0, 2.49, wallZ - .06);
   add(box(.69, .47, .095), seal, .12, 1.68, .10, slab);
-  add(box(.59, .37, .035), lit('#375060'), .12, 1.68, .165, slab);
-  add(box(.59, .034, .018), lit('#6490a2'), .12, 1.78, .192, slab);
+  const frost = canvasTex(256, 160, (g, w, h) => {
+    const glass = g.createLinearGradient(0, 0, w, h);
+    glass.addColorStop(0, '#243b4c'); glass.addColorStop(.55, '#466879'); glass.addColorStop(1, '#7295a0');
+    g.fillStyle = glass; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#d5eaec56'; g.lineWidth = 2;
+    for (let x = 7; x < w; x += 13) {
+      const length = 11 + (x * 7) % 40;
+      g.beginPath(); g.moveTo(x, h); g.lineTo(x + 6, h - length); g.lineTo(x + 14, h - length - 3); g.stroke();
+    }
+    g.fillStyle = '#e0edee48'; g.fillRect(15, 20, w - 30, 2);
+  });
+  add(box(.59, .37, .035), new THREE.MeshBasicMaterial({ map: frost, toneMapped: false }), .12, 1.68, .165, slab);
   add(box(.1, .32, .14), trim, -.75, 1.08, .133, slab);
   for (const x of [-.87, .87]) for (const y of [.25, 2.23]) add(cyl(.021, .021, .013, 6), seal, x, y, .111, slab, { rot: [Math.PI / 2, 0, 0] });
 
   const control = new THREE.Group(); control.position.set(1.57, 1.29, wallZ + .2); scene.add(control);
   add(box(.46, .71, .12), seal, 0, 0, 0, control);
   add(box(.41, .64, .02), steel, 0, 0, .069, control);
-  add(box(.36, .14, .024), sign(south ? 'BEACON' : 'AIRLOCK', south ? 'S2 · PAD' : 'N1 · DOOR'), 0, .216, .09, control);
+  add(box(.36, .14, .024), sign(south ? 'BEACON' : 'DOOR', south ? 'SOUTH PAD' : 'NORTH LOCK'), 0, .228, .09, control);
   add(box(.34, .113, .026), dark, 0, .045, .087, control);
   const statusMap = canvasTex(176, 64, () => {});
   add(box(.26, .086, .022), new THREE.MeshBasicMaterial({ map: statusMap, toneMapped: false }), 0, .05, .106, control);
@@ -133,31 +194,40 @@ export function buildEntry(ctx) {
     add(box(.98, .62, .025), new THREE.MeshBasicMaterial({ map }), -1.86, 1.64, wallZ + .2);
   }
 
-  L.spots.scout = { pos: [-1.21, 0, -1.02], ry: .27 };
-  L.spots.medic = { pos: [-.57, 0, -1.69], ry: .12 };
-  L.spots.tech = { pos: [.24, 0, -1.76], ry: -.11 };
-  L.spots.eliHere = { pos: [1.32, 0, -.71], ry: -.24 };
-  L.spots.ranger = { pos: [-.71, 0, .44], ry: .13 };
-  L.spots.surveyor = { pos: [.00, 0, .20], ry: -.1 };
-  L.spots.engineer = { pos: [.73, 0, .17], ry: -.23 };
+  L.spots.scout = { pos: [-1.77, 0, -1.32], ry: .27 };
+  L.spots.medic = { pos: [-1.27, 0, -.62], ry: .25 };
+  L.spots.tech = { pos: [-.8, 0, .39], ry: .13 };
+  L.spots.eliHere = { pos: [.87, 0, -1.37], ry: -.29 };
+  L.spots.ranger = { pos: [1.61, 0, .36], ry: -.20 };
+  L.spots.surveyor = { pos: [.91, 0, .83], ry: -.10 };
+  L.spots.engineer = { pos: [.18, 0, 1.10], ry: .03 };
+  if (south) L.spots.scout = { pos: [-1.28, 0, -.72], ry: .27 };
 
   let open = false, first = false, late = false, eli = false, lightOn = south, buttonTime = 0;
   let arrival = null;
-  function show(id, visible, move = 1) {
+  const entryZ = -3.68, turnZ = -.93, spacing = 1.25, arrivalLength = 1.79 + spacing * 2;
+  function show(id, visible, elapsed) {
     const ch = L.chars[id]; if (!ch) return;
-    const [x, y, z] = L.spots[id].pos;
-    ch.o.visible = ch.shadow.visible = visible;
-    ch.o.position.set(x * (.34 + .66 * move), y, -3.48 + (z + 3.48) * move);
-    ch.shadow.position.x = ch.o.position.x; ch.shadow.position.z = ch.o.position.z;
+    const spot = L.spots[id];
+    let [x, y, z] = spot.pos;
+    const walking = elapsed !== undefined && elapsed >= 0 && elapsed < 1.79;
+    if (walking) {
+      const advance = THREE.MathUtils.smoothstep(elapsed, 0, 1.08);
+      const turn = THREE.MathUtils.smoothstep(elapsed, .82, 1.79);
+      x *= turn;
+      z = THREE.MathUtils.lerp(THREE.MathUtils.lerp(entryZ, turnZ, advance), z, turn);
+      ch.o.rotation.y = Math.atan2(spot.pos[0], Math.max(.19, spot.pos[2] - turnZ)) * Math.sin(turn * Math.PI) + spot.ry * turn;
+    } else ch.o.rotation.y = spot.ry;
+    ch.o.visible = ch.shadow.visible = visible && (elapsed === undefined || elapsed >= 0);
+    ch.o.position.set(x, y, z);
+    ch.shadow.position.x = x; ch.shadow.position.z = z;
+    if (ch.o.visible && walking !== (ch.curName === 'walk') && !ch.talking) ctx.play(id, walking ? 'walk' : 'idle');
   }
   function showTeam() {
     show('eliHere', eli);
     for (const ids of [firstTeam, lateTeam]) {
       const visible = ids === firstTeam ? first : late;
-      for (const [i, id] of ids.entries()) {
-        const move = arrival?.ids === ids ? THREE.MathUtils.smoothstep(arrival.time, .12 + i * .15, .95 + i * .15) : 1;
-        show(id, visible && move > (ids === firstTeam ? .39 : .12), move);
-      }
+      for (const [i, id] of ids.entries()) show(id, visible, arrival?.ids === ids ? arrival.time - i * spacing : undefined);
     }
   }
   function display() {
@@ -181,11 +251,7 @@ export function buildEntry(ctx) {
   L.fx.press = key => {
     buttonTime = .2;
     if (key === 'beaconSwitch') lightOn = false;
-    if (key === 'northLatch') {
-      open = !open;
-      if (open && !first) { first = true; arrival = { ids: firstTeam, time: 0, start: performance.now() }; }
-      if (arrival) for (const id of arrival.ids) ctx.play(id, 'walk');
-    }
+    if (key === 'northLatch') open = !open;
     display();
   };
   function finishArrival(current) {
@@ -196,16 +262,17 @@ export function buildEntry(ctx) {
     }
     current.complete?.();
   }
-  L.fx['team-arrives'] = () => {
-    late = true;
-    const current = { ids: lateTeam, time: 0, start: performance.now() };
+  function startArrival(ids) {
+    const current = { ids, time: 0, start: performance.now() };
     arrival = current;
-    for (const id of lateTeam) ctx.play(id, 'walk');
+    showTeam();
     return new Promise(resolve => {
-      const fallback = setTimeout(() => finishArrival(current), 1600);
+      const fallback = setTimeout(() => finishArrival(current), (arrivalLength + .3) * 1000);
       current.complete = () => { clearTimeout(fallback); resolve(); };
     });
-  };
+  }
+  L.fx['first-arrives'] = () => { first = true; return startArrival(firstTeam); };
+  L.fx['team-arrives'] = () => { late = true; return startArrival(lateTeam); };
   L.anims.push(dt => {
     slab.position.x += ((open ? 2.15 : 0) - slab.position.x) * Math.min(1, dt * 6);
     buttonTime = Math.max(0, buttonTime - dt);
@@ -213,18 +280,18 @@ export function buildEntry(ctx) {
     if (arrival) {
       arrival.time = (performance.now() - arrival.start) / 1000;
       showTeam();
-      if (arrival.time >= 1.35) finishArrival(arrival);
+      if (arrival.time >= arrivalLength) finishArrival(arrival);
     }
   });
   L.shots = {
     wide: shot([.08, 1.66, 4.13], [0, 1.22, -2.45], 57),
-    'first-group': shot([-.43, 1.66, 3.17], [-.44, 1.22, -1.32], 61),
-    reunion: shot([.025, 1.8, 4.57], [0, 1.15, -.78], 70),
+    'first-group': shot([-.78, 1.72, 4.06], [-.70, 1.34, -1.22], 63),
+    reunion: shot([.025, 1.93, 5.35], [.08, 1.27, -.8], 74),
     threshold: shot([.08, 1.59, -2.04], [.10, 1.38, -5.2], 53),
-    scout: shot([-.85, 1.73, 1.06], [-1.21, 1.42, -1.02], 48),
-    medic: shot([-.38, 1.65, .34], [-.57, 1.43, -1.69], 48),
-    ranger: shot([-.25, 1.65, 2.38], [-.71, 1.43, .44], 48),
-    eliHere: shot([.93, 1.68, 1.14], [1.32, 1.42, -.71], 48),
+    scout: () => south ? shot([-.89, 1.73, 1.03], [-1.28, 1.43, -.72], 44)() : shot([-1.83, 1.77, .35], [-1.77, 1.46, -1.32], 42)(),
+    medic: shot([-1.92, 1.70, 1.01], [-1.27, 1.43, -.62], 44),
+    ranger: shot([1.54, 1.72, 2.08], [1.61, 1.42, .36], 44),
+    eliHere: shot([1.32, 1.73, .36], [.87, 1.43, -1.37], 44),
     beacon: shot([1.62, 1.66, .05], [1.57, 1.15, -2.26], 52),
     latch: shot([2.31, 1.71, -.42], [1.62, 1.15, -2.26], 56),
     safetyNotice: shot([-1.73, 1.80, -.13], [-1.77, 1.36, -2.36], 50),
@@ -236,10 +303,10 @@ export function buildEntry(ctx) {
 export function buildPad(ctx) {
   const { THREE, L, scene, add, box } = ctx;
   const { panel, steel, dark, trim, rust, lit, sign } = hardware(ctx);
-  scene.background = new THREE.Color('#1d2e40');
-  scene.fog = new THREE.Fog('#24374a', 11, 42);
+  scene.background = new THREE.Color('#364d61');
+  scene.fog = new THREE.Fog('#41586c', 13, 50);
   L.anims.push(rainLines(scene, { count: ctx.MOBILE ? 125 : 240, x0: -9, x1: 9, y1: 7, z0: -24, z1: 1, speed: 5.2, opacity: .31, color: '#b7d5eb' }));
-  add(box(40, .15, 44), toon('#6a879d'), 0, -.09, -12);
+  add(box(40, .15, 44), toon('#94a9b9'), 0, -.09, -12);
   for (const [x, y, z, width] of [[-8, .65, -21, 12], [3, .32, -20, 13], [11, .8, -23, 16]]) {
     add(new THREE.SphereGeometry(1, 16, 8), toon('#627b98'), x, y - .38, z).scale.set(width, 1.15, 2.4);
   }
@@ -271,11 +338,17 @@ export function buildPad(ctx) {
   const beacon = add(box(.27, .16, .22), lit('#e4ede4'), .77, 3.58, -8.1);
   const halo = glow('#ece8c7', 1.15, .65); halo.position.copy(beacon.position); scene.add(halo);
   const flight = new THREE.Group(); scene.add(flight);
-  const body = add(new THREE.SphereGeometry(1, 12, 7), dark, 0, 0, 0, flight); body.scale.set(.55, .26, .23);
-  add(box(.19, .15, .13), panel, -.41, .085, .083, flight);
+  const body = add(new THREE.SphereGeometry(1, 16, 10), rust, 0, 0, 0, flight); body.scale.set(.58, .28, .26);
+  add(box(.23, .16, .15), lit('#405d72'), -.42, .09, .118, flight, { rot: [0, -.15, 0] });
+  add(box(.52, .035, .045), lit('#e4b773'), -.04, -.063, .247, flight);
+  add(box(.23, .12, .025), lit('#537487'), -.07, .063, .243, flight);
   add(box(.70, .075, .082), dark, .68, .03, -.01, flight, { rot: [0, 0, .15] });
   add(box(.105, .28, .09), panel, .95, .15, -.01, flight);
-  add(box(.46, .042, .42), panel, 0, -.26, 0, flight);
+  for (const z of [-.23, .23]) {
+    add(box(.70, .038, .047), steel, -.03, -.29, z, flight);
+    for (const x of [-.24, .24]) add(box(.036, .17, .044), dark, x, -.205, z, flight);
+  }
+  flight.scale.setScalar(1.27);
   const rotor = new THREE.Group(); rotor.position.y = .3; flight.add(rotor);
   add(box(1.82, .02, .055), dark, 0, 0, 0, rotor);
   add(box(.055, .02, 1.82), dark, 0, 0, 0, rotor);
@@ -304,15 +377,15 @@ export function buildPad(ctx) {
 
 export function buildStairs(ctx) {
   const { THREE, L, scene, add, box } = ctx;
-  const { panel, steel, dark, trim, seal, lit, sign, fixture } = hardware(ctx);
+  const { panel, steel, dark, trim, seal, lit, sign, fixture, paintedWall, treadFloor } = hardware(ctx);
   scene.background = new THREE.Color('#101922');
   scene.fog = new THREE.Fog('#111d26', 6, 22);
-  add(box(4.5, .15, 15), dark, 0, -1.94, -5.2);
+  add(box(4.5, .15, 15), treadFloor, 0, -1.94, -5.2);
   add(box(4.5, .15, 15), panel, 0, 3, -5.2);
   add(box(4.5, 3.8, .15), panel, 0, .78, 2.2);
   for (const x of [-2.18, 2.18]) {
     const edge = Math.sign(x);
-    add(box(.14, 4.8, 15), panel, x, .5, -5.2);
+    add(box(.14, 4.8, 15), paintedWall, x, .5, -5.2);
     add(box(.08, .71, 15), steel, x - edge * .084, -1.37, -5.2);
     add(box(.036, .10, 15), trim, x - edge * .125, -.974, -5.2);
     add(box(.095, .09, 12.7), steel, edge * 1.98, 1.68, -5.53);

@@ -246,8 +246,16 @@ function present(line, fill) {
     if (line.sfx) { sfx(line.sfx); await sleep(line.sfx === 'ring' ? 700 : 200); }
     if (run !== R.run) return;
     boxEl.classList.toggle('task-controls', line.sceneTask === true);
+    if (line.shot) {
+      const transition = world.shot(line.shot);
+      if (transition) {
+        dlg.classList.add('hidden');
+        await transition;
+        if (run !== R.run) return;
+        dlg.classList.remove('hidden');
+      }
+    }
     setWho(line.who);
-    if (line.shot) world.shot(line.shot);
     if (line.anim && world.present(line.who)) world.play(line.who, line.anim);
     if (world.present(line.who)) world.mood(line.who, line.mood);
     acts.innerHTML = ''; more.classList.add('hide');
@@ -552,7 +560,12 @@ async function chatBeat(b, advance) {
 
 // ---------------------------------------------------------------- screen and room effects
 async function fxBeat(b) {
-  if (b.shot) world.shot(b.shot);
+  if (b.shot) {
+    dlg.classList.add('hidden');
+    const run = R.run;
+    await world.shot(b.shot);
+    if (run !== R.run) return;
+  }
   const veil = $('veil');
   if (b.fx === 'black') { veil.className = 'black'; return; }
   if (b.fx === 'clear') { veil.className = ''; return; }
@@ -706,10 +719,12 @@ function caption(text) {
   clearTimeout(caption.t); caption.t = setTimeout(() => c.classList.add('hide'), 3600);
 }
 async function sceneBeat(b) {
+  const run = R.run;
   dlg.classList.add('hidden'); hidePop();
   const key = sceneKey(ep.scenes[b.to]);
   if (world.location !== key) { sfx('whoosh'); lastWho = null; lastPhone = false; }
   await world.enter(key, b.shot || 'establish', false, b.reset);
+  if (run !== R.run) return;
   if (b.caption) { caption(b.caption); await sleep(1700); }
 }
 
