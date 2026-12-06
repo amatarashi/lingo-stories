@@ -39,7 +39,11 @@ const STORY = {
     room: async () => (await import('../stories/c/loc-puffin.js')).buildRoom,
     lighthouse: async () => (await import('../stories/c/loc-lighthouse.js')).buildLighthouse,
   } },
-  b: { mood: 'noir', locs: { cafe: async () => (await import('../stories/b/loc-cafe.js')).buildCafe, office: async () => (await import('../stories/b/loc-office.js')).buildOffice } },
+  b: { mood: 'noir', locs: {
+    cafe: async () => (await import('../stories/b/loc-cafe.js')).buildCafe,
+    office: async () => (await import('../stories/b/loc-office.js')).buildOffice,
+    terminal: async () => (await import('../stories/b/loc-terminal.js')).buildTerminal,
+  } },
   d: { mood: 'noir', locs: {
     flat: async () => (await import('../stories/d/loc-flat.js')).buildFlat,
     label: async () => (await import('../stories/d/loc-label.js')).buildLabel,

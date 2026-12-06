@@ -4,6 +4,11 @@ import { toon, toonMap, canvasTex, glow, rainLines, streakTexture, MOBILE } from
 export function buildCafe(ctx) {
   const { THREE, L, scene, statics, add, place, box, cyl, mood = 'night', head, portrait } = ctx;
   const morning = mood === 'morning' || mood === 'dock';
+  const reconstruction = mood === 'reconstruction';
+  if (reconstruction) {
+    L.cinematic = true;
+    L.mobileBudget = true;
+  }
   scene.background = new THREE.Color(morning ? '#1a2333' : '#0d1424');
   scene.fog = new THREE.Fog(morning ? '#283447' : '#101a2e', 9, 26);
 
@@ -33,11 +38,18 @@ export function buildCafe(ctx) {
   wallPiece(-5, -4.55, 0, H); wallPiece(-2.65, -2.35, 0, H); wallPiece(-0.45, 5, 0, H);
   wallPiece(-4.55, -0.45, 0, 1.0); wallPiece(-4.55, -0.45, 2.75, H);
   add(box(0.2, H, D), wallMat, -W / 2, H / 2, 0);
-  add(box(0.2, H, D), wallMat, W / 2, H / 2, 0);
+  if (reconstruction) {
+    add(box(.2, H, 5), wallMat, 5, H / 2, -1.5);
+    add(box(.2, H, 1.8), wallMat, 5, H / 2, 3.1);
+    add(box(.2, H - 2.26, 1.2), wallMat, 5, (H + 2.26) / 2, 1.6);
+  } else add(box(0.2, H, D), wallMat, W / 2, H / 2, 0);
   wallPiece(-W / 2, W / 2, 0, H, D / 2 + 0.09);
   add(box(W, 1.0, 0.06), wainMat, 0, 0.5, backZ + 0.12);
   add(box(0.06, 1.0, D), wainMat, -W / 2 + 0.12, 0.5, 0);
-  add(box(0.06, 1.0, D), wainMat, W / 2 - 0.12, 0.5, 0);
+  if (reconstruction) {
+    add(box(.06, 1, 5), wainMat, 4.88, .5, -1.5);
+    add(box(.06, 1, 1.8), wainMat, 4.88, .5, 3.1);
+  } else add(box(0.06, 1.0, D), wainMat, W / 2 - 0.12, 0.5, 0);
   add(box(W, 0.1, D), toon('#1e1712'), 0, H, 0);
   for (let x = -4; x <= 4; x += 2) add(box(0.22, 0.22, D), toon('#3b271c'), x, H - 0.12, 0);
 
@@ -188,7 +200,28 @@ export function buildCafe(ctx) {
   place('Couch_Small1', -4.4, 0, 0.65, Math.PI / 2, 0.5);
   place('Houseplant_1', -4.55, 0, -3.5, 0, 0.62); place('Houseplant_7', 4.55, 0, -0.5, 0, 0.5); place('Houseplant_3', 4.4, 1.08, -2.6, 0, 0.45);
   place('Carpet_1', 3.9, 0.005, 1.6, Math.PI / 2, 0.45);
-  place('Door_4', 4.9, 0, 1.6, -Math.PI / 2, 0.5);
+  if (reconstruction) {
+    const jamb = toon('#53443b');
+    for (const z of [.99, 2.21]) add(box(.18, 2.28, .10), jamb, 4.99, 1.14, z);
+    add(box(.18, .10, 1.29), jamb, 4.99, 2.26, 1.6);
+    C.replayDoor = add(box(.07, 2.16, 1.02), toon('#354347'), 5.34, 1.1, 2.02, scene, { rot: [0, -.77, 0] });
+    add(box(.09, .09, .14), toon('#bc9868'), 4.99, 1.05, 2.21);
+    add(box(.18, 3.2, 8), toon('#39495d'), 7.35, 1.6, -1.6);
+    add(box(2.4, 3.2, .15), toon('#293f54'), 6.15, 1.6, -5.6);
+    add(box(2.4, .05, 8), toon('#3c4654'), 6.15, -.025, -1.6);
+    for (const z of [-.8, -2.6, -4.4]) {
+      add(box(.12, 3.2, .10), toon('#637a8a'), 7.23, 1.6, z);
+      add(box(.32, .12, .28), new THREE.MeshBasicMaterial({ color: '#ffd397' }), 7.09, 2.52, z);
+      add(box(.17, .01, 1.44), toon('#b3a78a'), 6.86, .009, z + .18);
+    }
+    const alley = new THREE.PointLight('#93bbd9', 11, 5, 2);
+    alley.position.set(6.13, 2.5, -.8); scene.add(alley);
+    const drops = new THREE.Group(); drops.rotation.y = Math.PI / 2; drops.position.x = 5.38; scene.add(drops);
+    L.anims.push(rainLines(drops, { count: MOBILE ? 28 : 64, x0: -2.45, x1: -.7, z0: .05, z1: 1.64, y1: 3.4 }));
+    add(box(.34, 1.8, .85), jamb, 4.14, .9, -.42);
+    add(box(.42, .08, .93), jamb, 4.14, 1.84, -.42);
+    C.replayTill = add(box(.28, .12, .18), toon('#b4946c'), 3.34, 1.2, -2.4, scene);
+  } else place('Door_4', 4.9, 0, 1.6, -Math.PI / 2, 0.5);
   place('Trashcan_Small1', 4.6, 0, -1.6, 0, 0.6);
   place('Light_Floor1', -4.5, 0, 2.9, 0, 0.62);
 
@@ -264,4 +297,11 @@ export function buildCafe(ctx) {
     letter: () => ({ pos: [2.3, 1.45, -0.55], at: [2.1, 0.9, -1.75], fixed: true }),
     video: () => ({ pos: [-0.1, 1.15, -0.55], at: [-0.66, 0.66, -1.5], fixed: true }),
   };
+  if (reconstruction) Object.assign(L.shots, {
+    reconstruction: () => ({ pos: [1.71, 2.18, 2.7], at: [3.62, 1.32, -.72], fov: 57, fixed: true }),
+    replayTill: () => ({ pos: [2.77, 1.86, -.93], at: [3.34, 1.23, -2.42], fov: 43, fixed: true }),
+    fromTill: () => ({ pos: [3.39, 1.62, -2.8], at: [4.67, 1.34, 1.68], fov: 51, fixed: true }),
+    replayDoor: () => ({ pos: [2.94, 1.82, 2.38], at: [4.94, 1.19, 1.67], fov: 51, fixed: true }),
+    fromDoor: () => ({ pos: [4.54, 1.57, 2.08], at: [6.75, 1.39, -1.14], fov: 60, fixed: true }),
+  });
 }
