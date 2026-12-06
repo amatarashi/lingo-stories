@@ -159,7 +159,7 @@ const ONESHOT = new Set(['yes', 'hit', 'point']);
 // ---------------------------------------------------------------- stage
 export function createStage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  const maxDpr = 2;
+  const maxDpr = MOBILE ? 1.75 : 2;
   renderer.setPixelRatio(Math.min(devicePixelRatio, maxDpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -409,6 +409,7 @@ export function createStage(canvas) {
       ch.shadow = add(new THREE.CircleGeometry(0.42, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.35, depthWrite: false }), spot.pos[0], 0.01, spot.pos[2], scene, { rot: [-Math.PI / 2, 0, 0] });
       tick();
     }
+    L.actors = Object.values(L.chars);
     mergeStatics(scene, statics);
     if (L.cinematic && !L.cameraBounds) {
       const castRoots = new Set(Object.values(L.chars).flatMap(ch => [ch.o, ch.shadow]));
@@ -631,18 +632,32 @@ export function createStage(canvas) {
       if (loc.markers[k]) continue;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: markerTex, depthTest: false, transparent: true, fog: false }));
       sp.scale.setScalar(0.42); sp.renderOrder = 10; sp.visible = false; loc.scene.add(sp);
-      // Clues can be attached to furniture before the scene's first render.
-      o.updateWorldMatrix(true, false);
-      const b = new THREE.Box3().setFromObject(o); const c = b.getCenter(new THREE.Vector3());
-      sp.position.set(c.x, b.max.y + 0.28, c.z); sp.userData.top = sp.position.clone(); sp.userData.mid = c.clone(); loc.markers[k] = sp;
+      sp.userData.top = new THREE.Vector3();
+      sp.userData.mid = new THREE.Vector3();
+      locateMarker(sp, o);
+      loc.markers[k] = sp;
     }
+  }
+  function locateMarker(marker, target) {
+    // A clue can move with its furniture or be carried between interactions.
+    target.updateWorldMatrix(true, false);
+    const bounds = new THREE.Box3().setFromObject(target);
+    const center = bounds.getCenter(marker.userData.mid);
+    marker.userData.top.set(center.x, bounds.max.y + .28, center.z);
   }
   // style 'dot': a plain ring (instructions — the player has to read which one), otherwise a '?'
   function setExplore(list, found, style) {
     if (!loc) return;
     makeMarkers();
     loc.exploring = list; if (!list) panGoal = savedPan = 0;
-    for (const [k, sp] of Object.entries(loc.markers)) { sp.visible = !!list && list.includes(k); sp.material.map = found?.has(k) ? checkTex : style === 'dot' ? dotTex : markerTex; sp.userData.small = style === "dot"; sp.position.copy(style === "dot" ? sp.userData.mid : sp.userData.top); }
+    for (const [k, sp] of Object.entries(loc.markers)) {
+      sp.visible = !!list?.includes(k);
+      if (!sp.visible) continue;
+      locateMarker(sp, loc.clues[k]);
+      sp.material.map = found?.has(k) ? checkTex : style === 'dot' ? dotTex : markerTex;
+      sp.userData.small = style === 'dot';
+      sp.position.copy(sp.userData.small ? sp.userData.mid : sp.userData.top);
+    }
   }
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
   let down = null, dragX = null;
@@ -750,47 +765,52 @@ export function createStage(canvas) {
     camera.aspect = innerWidth / innerHeight; if (!loc) camera.fov = fovGoal = baseFov(); camera.updateProjectionMatrix();
   }
   addEventListener('resize', resize); resize();
-  let frames = 0, acc = 0, ratio = renderer.getPixelRatio();
+  let frames = 0, acc = 0, slowFrames = 0, stable = 0, ratio = renderer.getPixelRatio();
   const topDpr = Math.min(devicePixelRatio, maxDpr);
-  const lowDpr = Math.min(topDpr, 1.25); // below this a phone screen looks like blocks; slow phones lose frames first
-  function adapt(dt) {
-    frames++; acc += dt; if (acc < 2) return;
-    const fps = frames / acc; frames = 0; acc = 0;
-    // 28, not 45: a phone in low power mode is capped at 30 fps, and dropping resolution would not help it
-    if (fps < 28 && ratio > lowDpr) { ratio = Math.max(lowDpr, ratio - 0.25); renderer.setPixelRatio(ratio); resize(); }
-    else if (fps > 52 && ratio < topDpr) { ratio = Math.min(topDpr, ratio + 0.25); renderer.setPixelRatio(ratio); resize(); }
+  const lowDpr = Math.min(topDpr, MOBILE ? 1 : 1.25);
+  let ceiling = topDpr;
+  function applyRenderScale() {
+    const next = Math.min(ceiling, ratio);
+    if (renderer.getPixelRatio() === next) return;
+    renderer.setPixelRatio(next);
   }
-  let budgeted = false, budgetFast = false;
+  function adapt(dt) {
+    frames++; acc += dt;
+    if (dt > .021) slowFrames++;
+    if (acc < 2) return;
+    const fps = frames / acc;
+    if (fps < 57 || slowFrames / frames > .15) {
+      ratio = Math.max(lowDpr, Math.min(ceiling, ratio) - .125);
+      stable = 0;
+    } else if (fps >= 58 && slowFrames / frames < .03) {
+      stable += acc;
+      if (stable >= 8 && ratio < ceiling) {
+        ratio = Math.min(ceiling, ratio + .125);
+        stable = 0;
+      }
+    } else stable = 0;
+    frames = acc = slowFrames = 0;
+    applyRenderScale();
+  }
   function updateRenderBudget() {
-    const next = MOBILE && !!loc?.mobileBudget;
-    const fast = next && !!loc.fastCamera;
-    if (next === budgeted && fast === budgetFast) return;
-    budgeted = next;
-    budgetFast = fast;
-    frames = acc = 0;
-    renderer.setPixelRatio(budgeted ? Math.min(topDpr, fast ? 1.5 : 1.65) : ratio);
-    resize();
+    ceiling = MOBILE && loc?.mobileBudget ? Math.min(topDpr, loc.fastCamera ? 1.5 : 1.625) : topDpr;
+    frames = acc = slowFrames = stable = 0;
+    lastFrame = 0;
+    applyRenderScale();
   }
   let t = 0, paused = false, lastFrame = 0;
+  const viewFrustum = new THREE.Frustum(), viewProjection = new THREE.Matrix4();
+  const actorBounds = new THREE.Box3();
+  const actorMin = new THREE.Vector3(-1, -.25, -1), actorMax = new THREE.Vector3(1, 2.45, 1);
+  const culled = [];
+  document.addEventListener('visibilitychange', () => { lastFrame = 0; frames = acc = slowFrames = stable = 0; });
   renderer.setAnimationLoop(now => {
     if (document.hidden || paused || !loc || renderer.getContext().isContextLost()) return;
-    if (budgeted && now - lastFrame < 1000 / 30 - 2) return;
     const elapsed = lastFrame ? Math.min(.25, (now - lastFrame) / 1000) : 1 / 60;
     lastFrame = now;
     const dt = Math.min(.05, elapsed); t += dt;
-    if (!budgeted) adapt(elapsed);
-    else {
-      acc += elapsed;
-      frames++;
-      if (acc >= 2) {
-        const previous = renderer.getPixelRatio();
-        const fps = frames / acc;
-        const next = fps < 24 ? Math.max(Math.min(topDpr, budgetFast ? 1.15 : 1.3), previous - .15) : previous;
-        if (next !== previous) { renderer.setPixelRatio(next); resize(); }
-        frames = acc = 0;
-      }
-    }
-    for (const ch of Object.values(loc.chars)) {
+    adapt(elapsed);
+    for (const ch of loc.actors) {
       if (!ch.o.visible) continue;
       if (ch.idleUniform) {
         const idle = !ch.talking && ch.curName === 'idle';
@@ -842,10 +862,30 @@ export function createStage(canvas) {
     }
     // far markers grow, so a '?' across the room is still as easy to see and tap as a near one
     for (const sp of Object.values(loc.markers)) if (sp.visible) { const d = Math.max(1, camera.position.distanceTo(sp.position) / 3.2); sp.scale.setScalar(((sp.userData.small ? 0.2 : 0.4) + Math.sin(t * 4) * (sp.userData.small ? 0.02 : 0.04)) * d); }
+    if (MOBILE && loc.actors.length) {
+      camera.updateMatrixWorld();
+      viewFrustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      for (const { o, shadow } of loc.actors) {
+        if (!o.visible) continue;
+        // A whole-character bound includes gestures and accessories. Individual skinned meshes may move outside their rest bounds.
+        actorBounds.min.copy(o.position).add(actorMin);
+        actorBounds.max.copy(o.position).add(actorMax);
+        if (viewFrustum.intersectsBox(actorBounds)) continue;
+        o.visible = false;
+        culled.push(o);
+        if (shadow.visible) {
+          shadow.visible = false;
+          culled.push(shadow);
+        }
+      }
+    }
     try {
       renderer.render(loc.scene, camera);
     } catch (error) {
       if (!renderer.getContext().isContextLost()) throw error;
+    } finally {
+      for (const object of culled) object.visible = true;
+      culled.length = 0;
     }
   });
 

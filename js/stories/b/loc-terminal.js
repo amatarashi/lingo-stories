@@ -426,7 +426,11 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
     },
     'staff-door': shot([1.52, 1.91, 2.47], [.08, 1.37, 3.82], 46),
     safe: shot([.07, 2.15, .55], [.04, 1.49, 3.12], 61),
-    'archive-table': shot([.66, 1.63, 3.05], [-.24, 1.00, 2.47], 49),
+    'archive-table': shot(
+      [tableCase.x + 1.25, tableCase.y + 1.06, tableCase.z + .65],
+      [tableCase.x, tableCase.y + .085, tableCase.z],
+      50,
+    ),
     tape: shot([.52, 1.79, 3.02], [-.25, 1.00, 2.44], 41),
     neil: face('neil'),
     reyes: face('reyes'),
