@@ -213,6 +213,19 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
   if (!MOBILE) car.add(beams);
   const moves = new Map();
   let motionVersion = 0;
+  let carrying = false;
+  let presentingCase = false;
+  const vertical = new THREE.Vector3(0, 1, 0);
+  const handle = new THREE.Vector3(0, .116, .218);
+  const tableCase = new THREE.Vector3(-.25, .825, 2.45);
+  const carryPoint = new THREE.Vector3(-.31, .91, .36);
+  const updateCarry = () => {
+    const root = L.chars.neil?.o;
+    if (!root) return;
+    archive.rotation.y = root.rotation.y + Math.PI;
+    root.localToWorld(archive.position.copy(carryPoint));
+    poseCaseHand();
+  };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   L.anims.push(() => {
     const now = performance.now();
@@ -221,6 +234,8 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
       move.paint(move.smooth ? t * t * (3 - 2 * t) : t);
       if (t === 1) { moves.delete(object); move.resolve(); }
     }
+    if (carrying) updateCarry();
+    if (presentingCase) poseCaseHand();
   });
   const animate = (object, paint, duration, smooth = true) => {
     moves.get(object)?.resolve();
@@ -233,18 +248,11 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
     const from = object.position.clone(), to = new THREE.Vector3(x, y, z);
     return animate(object, t => object.position.lerpVectors(from, to, t), duration, smooth);
   };
-  const carryArchive = () => {
-    const neil = L.chars.neil;
-    if (!neil || archive.parent === neil.o) return;
-    neil.o.add(archive);
-    archive.position.set(.352, .665, .06);
-    archive.rotation.y = Math.PI / 2;
-  };
   const walkNeil = async (x, z) => {
     const neil = L.chars.neil;
     if (!neil) return;
     const version = motionVersion;
-    carryArchive();
+    carrying = true;
     const dx = x - neil.o.position.x;
     const dz = z - neil.o.position.z;
     const yaw = Math.atan2(dx, dz);
@@ -255,7 +263,40 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
       slide(neil.o, x, 0, z, distance / 2.1, false),
       slide(neil.shadow, x, .01, z, distance / 2.1, false),
     ]);
-    if (motionVersion === version) play('neil', 'idle');
+    if (motionVersion === version) play('neil', 'carry');
+  };
+  // Keep the wrist above the handle while the case is lifted over the table edge.
+  const boneAim = (bone, from, to) => {
+    const turn = new THREE.Quaternion().setFromUnitVectors(from.normalize(), to.normalize());
+    const world = bone.getWorldQuaternion(new THREE.Quaternion()).premultiply(turn);
+    bone.quaternion.copy(bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));
+  };
+  const reachHandle = (upper, lower, hand, weight = 1) => {
+    const shoulder = upper.getWorldPosition(new THREE.Vector3());
+    const elbow = lower.getWorldPosition(new THREE.Vector3());
+    const wrist = hand.getWorldPosition(new THREE.Vector3());
+    const upperLength = shoulder.distanceTo(elbow);
+    const lowerLength = elbow.distanceTo(wrist);
+    const target = handle.clone().applyAxisAngle(vertical, archive.rotation.y).add(archive.position);
+    target.y += .035;
+    target.lerp(wrist, 1 - weight);
+    const axis = target.sub(shoulder);
+    const distance = THREE.MathUtils.clamp(axis.length(), Math.abs(upperLength - lowerLength) + .002, upperLength + lowerLength - .002);
+    axis.normalize();
+    const along = (upperLength ** 2 - lowerLength ** 2 + distance ** 2) / (2 * distance);
+    const direction = new THREE.Vector3(.25, -1, .14);
+    direction.addScaledVector(axis, -direction.dot(axis)).normalize();
+    const goal = axis.clone().multiplyScalar(along).addScaledVector(direction, Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2)));
+    boneAim(upper, elbow.sub(shoulder), goal.clone());
+    const newElbow = lower.getWorldPosition(new THREE.Vector3());
+    boneAim(lower, hand.getWorldPosition(wrist).sub(newElbow), axis.multiplyScalar(distance).sub(goal));
+  };
+  const poseCaseHand = (weight = 1) => {
+    const root = L.chars.neil?.o;
+    const upper = root?.getObjectByName('UpperArm.R');
+    const lower = root?.getObjectByName('LowerArm.R');
+    const hand = root?.getObjectByName('Hand.R');
+    if (upper && lower && hand) reachHandle(upper, lower, hand, weight);
   };
   car.visible = false;
   L.fx.carArrives = place => {
@@ -273,7 +314,12 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
   L.fx.deskLight = async () => {
     deskLamp.intensity = 9;
     deskIndicator.color.set('#ccba80');
-    await walkNeil(-2.39, -.78);
+    const reyes = L.chars.reyes;
+    if (reyes) {
+      reyes.o.position.set(-4.83, 0, .34);
+      reyes.shadow.position.set(-4.83, .01, .34);
+    }
+    await walkNeil(-2.04, -.69);
   };
   L.fx.press = id => {
     if (id === 'porterBell') unlocked.color.set('#66cf91');
@@ -284,17 +330,35 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
     const reyes = L.chars.reyes;
     for (const [id, ch, x] of [['neil', neil, -.52], ['reyes', reyes, .66]]) {
       if (!ch) continue;
-      ch.o.position.set(x, 0, 3.24); ch.o.rotation.y = Math.PI; ch.shadow.position.set(x, .01, 3.24);
+      const z = id === 'neil' ? 2.95 : 3.24;
+      ch.o.position.set(x, 0, z); ch.o.rotation.y = Math.PI; ch.shadow.position.set(x, .01, z);
       L.spots[id].ry = Math.PI;
-      play(id, 'idle');
+      play(id, id === 'neil' ? 'carry' : 'idle');
     }
-    scene.add(archive);
-    archive.position.set(.13, .831, 2.34);
+    carrying = false;
+    presentingCase = true;
+    archive.position.set(-.23, 1.015, 2.64);
     archive.rotation.y = 0;
   };
+  L.fx.setCaseDown = async () => {
+    const version = motionVersion;
+    const from = archive.position.clone();
+    carrying = false;
+    presentingCase = false;
+    await animate(archive, t => {
+      archive.position.lerpVectors(from, tableCase, t);
+      poseCaseHand();
+    }, .64);
+    if (motionVersion === version) {
+      await animate(archive, t => poseCaseHand(1 - t), .24);
+    }
+    if (motionVersion === version) play('neil', 'idle');
+  };
   L.fx.openArchive = () => animate(lid, t => { lid.rotation.x = -1.57 * t; }, .52);
-  L.fx.reset = () => {
+  L.fx.reset = state => {
     motionVersion++;
+    carrying = state?.witnessHasCase === true;
+    presentingCase = false;
     car.visible = false; deskLamp.intensity = .5;
     for (const [i, leaf] of gateLeaves.entries()) leaf.position.x = 3.88 + (i ? 1 : -1) * .386;
     unlocked.color.set('#9b6c37');
@@ -308,7 +372,9 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
       const ch = L.chars[id]; if (!ch) continue;
       ch.o.position.set(...spot.pos); ch.o.rotation.y = spot.ry;
       ch.shadow.position.set(spot.pos[0], .01, spot.pos[2]); L.spots[id].ry = spot.ry;
+      play(id, id === 'neil' && carrying ? 'carry' : spot.base);
     }
+    if (carrying) updateCarry();
   };
 
   scene.add(new THREE.HemisphereLight('#abc3df', '#75665a', 1.65));
@@ -332,6 +398,7 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
     neil: { pos: [1.73, 0, 1.38], ry: -.24, base: 'idle', side: 1 },
   };
   L.spots = Object.fromEntries(Object.entries(initialSpots).map(([id, spot]) => [id, { ...spot }]));
+  L.followShots = new Set(['hall-follow']);
   L.pan = 2.1;
   const shot = (pos, at, fov = 52) => () => ({ pos, at, fov, fixed: true });
   const face = id => () => {
@@ -352,10 +419,15 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
     'hall-panel': shot([-2.43, 1.84, .82], [-2.49, 1.12, -1.77], 44),
     'side-route': shot([4.76, 2.06, 2.4], [3.59, 1.43, -2.53], 60),
     'hall-route': shot([-.73, 2.19, 3.39], [-1.12, 1.27, -1.82], 60),
+    'hall-follow': () => {
+      const p = L.chars.neil?.o.position;
+      const x = p?.x ?? 1.73, z = p?.z ?? 1.38;
+      return { pos: [x - 1.27, 2.52, z - 1.7], at: [x - .10, 1.17, z - .12], fov: 60, fixed: true };
+    },
     'staff-door': shot([1.52, 1.91, 2.47], [.08, 1.37, 3.82], 46),
     safe: shot([.07, 2.15, .55], [.04, 1.49, 3.12], 61),
-    'archive-table': shot([.91, 1.62, 3.03], [.13, 1.03, 2.39], 44),
-    tape: shot([.84, 1.81, 2.97], [.13, 1.00, 2.35], 39),
+    'archive-table': shot([.66, 1.63, 3.05], [-.24, 1.00, 2.47], 49),
+    tape: shot([.52, 1.79, 3.02], [-.25, 1.00, 2.44], 41),
     neil: face('neil'),
     reyes: face('reyes'),
   };

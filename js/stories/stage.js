@@ -153,7 +153,7 @@ function mergeStatics(scene, statics) {
   scene.remove(statics); scene.add(merged);
 }
 
-const CLIP = { idle: 'Idle_Loop', talk: 'Idle_Talking_Loop', fold: 'Idle_FoldArms_Loop', no: 'Idle_No_Loop', yes: 'Yes', hit: 'Hit_Chest', phone: 'Idle_TalkingPhone_Loop', think: 'Idle_FoldArms_Loop', point: 'Interact', walk: 'Walk_Formal_Loop', sit: 'Sitting_Idle_Loop' };
+const CLIP = { idle: 'Idle_Loop', carry: 'Idle_Loop', talk: 'Idle_Talking_Loop', fold: 'Idle_FoldArms_Loop', no: 'Idle_No_Loop', yes: 'Yes', hit: 'Hit_Chest', phone: 'Idle_TalkingPhone_Loop', think: 'Idle_FoldArms_Loop', point: 'Interact', walk: 'Walk_Formal_Loop', sit: 'Sitting_Idle_Loop' };
 const ONESHOT = new Set(['yes', 'hit', 'point']);
 
 // ---------------------------------------------------------------- stage
@@ -498,7 +498,7 @@ export function createStage(canvas) {
   function play(id, name, fade = 0.35, L = loc) {
     const ch = L?.chars[id]; if (!ch) return;
     const act = ch.acts[CLIP[name] || CLIP.idle] || ch.acts[CLIP.idle];
-    if (ch.cur === act && !ONESHOT.has(name)) return;
+    if (ch.cur === act && !ONESHOT.has(name)) { ch.curName = name; return; }
     act.reset(); act.enabled = true; act.setEffectiveWeight(1);
     if (ONESHOT.has(name)) { act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; }
     else act.setLoop(THREE.LoopRepeat, Infinity);
@@ -822,7 +822,12 @@ export function createStage(canvas) {
       camera.updateProjectionMatrix();
       if (time === 1) { moving.settle(); endView(moving); }
     } else {
-      const k = 1 - Math.pow(loc.cinematic ? .09 : .02, dt);
+      const follow = loc.followShots?.has(shotName) ? loc.shots[shotName]() : null;
+      if (follow) {
+        goal.pos.set(...follow.pos);
+        goal.at.set(...follow.at);
+      }
+      const k = follow ? 1 : 1 - Math.pow(loc.cinematic ? .09 : .02, dt);
       cur.pos.lerp(goal.pos, k); cur.at.lerp(goal.at, k);
       panCur += (panGoal - panCur) * k;
       if (Math.abs(camera.fov - fovGoal) > .05) {

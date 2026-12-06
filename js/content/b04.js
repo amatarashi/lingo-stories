@@ -17,7 +17,7 @@ export default {
   teaser: 'The real slip leads to a man who saw what happened on the ferry.',
   teaserRu: 'Настоящая квитанция ведёт к человеку, который знает, что произошло на пароме.',
   words: {
-    locker: word('locker', 'камера хранения', 'The box is in the ___.', 'Коробка в камере хранения.'),
+    locker: word('locker', 'камера хранения', 'The case is in the ___.', 'Чемоданчик в камере хранения.'),
     witness: previous.words.witness,
     ferry: word('ferry', 'паром', 'The ___ leaves at nine.', 'Паром отправляется в девять.'),
     pickup: word('pickup', 'место или время, когда за кем-то заедут', 'The ___ is at the main doors.', 'Машина заберёт нас у главного входа.'),
@@ -26,13 +26,13 @@ export default {
   clues: {
     original: {
       icon: '🧾', title: 'The signed copy', doc: 'TRANSFER 061\nDOCK 9 / LOCKER 4\nO. BLACKWOOD',
-      text: levels('Oscar signed this. It says Dock Nine, Locker Four.', 'The signed copy sends the box to [locker] four at Dock Nine.', 'The original is addressed to Dock Nine, [locker] four. The signature is in ink on this copy.'),
-      ru: 'На оригинале стоит подпись Оскара. Коробку отправили на девятый причал, в камеру хранения № 4.',
+      text: levels('Oscar signed this. It says Dock Nine, Locker Four.', 'The signed copy sends the case to [locker] four at Dock Nine.', 'The original is addressed to Dock Nine, [locker] four. The signature is in ink on this copy.'),
+      ru: 'На оригинале стоит подпись Оскара. Чемоданчик отправили на девятый причал, в камеру хранения № 4.',
     },
     archive: {
-      icon: '📦', title: 'The sealed archive box', doc: 'TRANSFER 061\nFERRY ALARM RECORDINGS\nSEAL INTACT',
-      text: levels('The box number is 061. The seal is still on.', 'Transfer 061 is on the box. Nobody has broken the seal.', 'The transfer number matches Oscar’s slip. The ferry recordings are still sealed inside.'),
-      ru: 'Номер коробки совпадает с квитанцией Оскара. Пломба на месте.',
+      icon: '💼', title: 'The sealed archive case', doc: 'TRANSFER 061\nFERRY ALARM RECORDINGS\nSEAL INTACT',
+      text: levels('The case number is 061. The seal is still on.', 'Transfer 061 is on the case. Nobody has broken the seal.', 'The transfer number matches Oscar’s slip. The ferry recordings are still sealed inside.'),
+      ru: 'Номер чемоданчика совпадает с квитанцией Оскара. Пломба на месте.',
     },
   },
   beats: [
@@ -52,7 +52,7 @@ export default {
     { type: 'clue', id: 'archive', label: 'seal' },
     line('neil', 'There was a fire on the ferry. I was on the radio.', 'I was the [dispatcher] the night the [ferry] caught fire. The radio recording is in here.', 'The night of the ferry fire, every call went through my desk. Oscar got the original recording out of the archive for me.', 'В ночь пожара на пароме все вызовы шли через меня. Оскар достал оригинал записи из архива.', { shot: 'neil' }),
     line('neil', 'I lost my job. They said I called too late.', 'They said I called for help too late. I lost my job. The recording has the real call.', 'Their report says I waited to call for help. I lost my job over that sentence. I want you to hear the recording before you hear their story.', 'В отчёте написали, что я слишком поздно позвал на помощь. Из-за этой строчки я потерял работу. Сначала послушайте оригинал.', { shot: 'neil' }),
-    line('reyes', 'I can get you a car. Stay inside until I call.', 'I can arrange a [pickup]. Wait inside with the box until we confirm the car.', 'We can get you to a safe place without parading that box across the quay. Stay inside until we confirm the car.', 'Организуем машину. Жди внутри с коробкой, пока мы не подтвердим водителя.', { shot: 'reyes' }),
+    line('reyes', 'I can get you a car. Stay inside until I call.', 'I can arrange a [pickup]. Wait inside with the case until we confirm the car.', 'We can get you to a safe place without parading that case across the quay. Stay inside until we confirm the car.', 'Организуем машину. Жди внутри с чемоданчиком, пока мы не подтвердим водителя.', { shot: 'reyes' }),
     choice(levels('Where should the car stop?', 'Where do you want the car to pick Neil up?', 'Where do you want Jenna to send Neil’s car?'),
       option('Main doors. There are people there.', 'У главного входа. Там людно.', { goto: 'public-pickup' }),
       option('Service doors. Fewer people will see him.', 'У служебного входа. Там Нила увидит меньше людей.', { goto: 'service-pickup', flag: 'harborServicePickup' })),

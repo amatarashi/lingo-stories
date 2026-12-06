@@ -169,6 +169,7 @@ export const ipa = {
   "blackwood": "ˈblæˌkwʊd",
   "blame": "bleɪm",
   "blank": "blæŋk",
+  "blind": "blaɪnd",
   "blizzard": "ˈblɪzɚd",
   "blond": "blɑnd",
   "blue": "blu",

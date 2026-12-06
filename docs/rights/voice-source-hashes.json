@@ -78,6 +78,13 @@
       "recordingsAdded": 13,
       "source": "Kokoro ONNX model and voice bundle listed above",
       "recordedWith": "Repository voice-jobs.mjs and Kokoro ONNX on CPU, encoded with FFmpeg"
+    },
+    {
+      "episodes": ["B-03", "B-04", "B-05", "B-06"],
+      "scope": "A1–B1 dialogue and clues describing the green case and the blind spot, with shared vocabulary reviews",
+      "recordingsAdded": 39,
+      "source": "Kokoro ONNX model and voice bundle listed above",
+      "recordedWith": "Repository voice-jobs.mjs and Kokoro ONNX on CPU, encoded with FFmpeg"
     }
   ]
 }
