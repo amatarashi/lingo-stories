@@ -6,6 +6,7 @@ import { toon, toonMap, canvasTex, glow, MOBILE } from '../stage.js';
 export function buildRadio(ctx) {
   const { THREE, L, scene, statics, add, place, box, cyl } = ctx;
   const discovery = ctx.mood === 'discovery';
+  L.mobileBudget = discovery;
   scene.background = new THREE.Color('#05070d');
   scene.fog = new THREE.Fog('#0b1220', 9, 26);
   const W = 6, D = 5, H = 2.7, backZ = -D / 2, leftX = -W / 2, rightX = W / 2;
@@ -34,11 +35,16 @@ export function buildRadio(ctx) {
   const wy0 = 1.0, wy1 = 2.1, wx0 = -2.4, wx1 = -0.6;
   const wallPiece = (x0, x1, y0, y1) => add(box(x1 - x0, y1 - y0, 0.2), wallMat, (x0 + x1) / 2, (y0 + y1) / 2, backZ - 0.1);
   wallPiece(leftX, wx0, 0, H); wallPiece(wx1, rightX, 0, H); wallPiece(wx0, wx1, 0, wy0); wallPiece(wx0, wx1, wy1, H);
-  add(box(0.2, H, D), wallMat, leftX - 0.1, H / 2, 0);
+  if (discovery) {
+    add(box(.20, H, .49), wallMat, leftX - .1, H / 2, -2.255);
+    add(box(.20, H, 3.64), wallMat, leftX - .1, H / 2, .68);
+    add(box(.20, .63, .87), wallMat, leftX - .1, H - .315, -1.575);
+  } else add(box(0.2, H, D), wallMat, leftX - 0.1, H / 2, 0);
   add(box(0.2, H, D), wallMat, rightX + 0.1, H / 2, 0);
   add(box(W, H, 0.2), wallMat, 0, H / 2, D / 2 + 0.1);
   add(box(W, 0.12, D + 0.2), toon('#3a4048'), 0, H + 0.06, 0);
   for (const [w, d, x, z, ry] of [[W, 0.02, 0, backZ + 0.01, 0], [D, 0.02, leftX + 0.01, 0, Math.PI / 2], [D, 0.02, rightX - 0.01, 0, Math.PI / 2]]) {
+    if (discovery && x === leftX + .01) continue;
     const s = add(box(w, 0.14, d), stripeMat, x, 0.07, z); s.rotation.y = ry;
   }
   // pipes along the ceiling and the right wall
@@ -176,22 +182,39 @@ export function buildRadio(ctx) {
   C.heater = heater;
   // metal locker in the corner, a parka on it
   const locker = new THREE.Group(); locker.position.set(leftX + 0.32, 0, -1.55); scene.add(locker);
-  add(box(0.56, 1.85, 0.5), toon('#5f7a8c'), 0, 0.925, 0, locker);
+  add(box(0.56, discovery ? 2.10 : 1.85, discovery ? .89 : .5), toon('#5f7a8c'), 0, discovery ? 1.05 : .925, 0, locker);
   add(box(0.01, 1.7, 0.46), toon('#3f5566'), 0.285, 0.92, 0, locker);
   for (const y of [1.6, 1.52, 1.44]) add(box(0.005, 0.03, 0.3), toon('#2c3c48'), 0.29, y, 0, locker);
   C.locker = locker;
   let lockerMoved = false, hatchOpen = false;
-  let hatch;
+  let hatch, droppedBook, dropTime = null;
   if (discovery) {
-    const recess = toon('#101c25'), hatchMat = toon('#344955'), fastener = toon('#d3a265');
-    add(box(.045, 2.03, .86), recess, leftX + .046, 1.02, -1.58);
+    const recess = toon('#14232e'), hatchMat = toon('#38505d'), fastener = toon('#d3a265');
+    for (const z of [-1.99, -1.15]) add(box(.22, 2.08, .11), recess, leftX + .013, 1.05, z);
+    add(box(.24, .12, .94), recess, leftX + .024, 2.04, -1.57);
+    add(box(.26, .07, .87), fastener, leftX + .04, .036, -1.57);
+    add(box(.06, 2.16, 1.07), recess, leftX - 1.15, .95, -1.57);
+    add(box(1.15, .08, 1.05), recess, leftX - .57, 2.03, -1.57);
+    for (const z of [-2.05, -1.09]) add(box(1.15, 2.21, .075), recess, leftX - .57, .95, z);
+    for (const [i, x] of [-.21, -.47, -.73, -.99].entries()) {
+      add(box(.28, .10, .78), hatchMat, leftX + x, -.065 - i * .12, -1.57);
+      add(box(.031, .022, .74), fastener, leftX + x + .1, -.014 - i * .12, -1.57);
+    }
     hatch = new THREE.Group();
-    hatch.position.set(leftX + .083, 0, -1.93);
+    hatch.position.set(leftX + .10, 0, -1.94);
     scene.add(hatch);
-    add(box(.055, 1.95, .7), hatchMat, 0, 1.00, .35, hatch);
-    L.clues.hiddenHatch = add(box(.12, .12, .25), fastener, .077, 1.16, .6, hatch);
-    for (const y of [.23, 1.82]) add(box(.09, .052, .7), fastener, .035, y, .35, hatch);
-    L.clues.fallenBook = add(box(.16, .031, .22), toon('#724f36'), leftX + .78, .033, -1.39);
+    add(box(.085, 1.92, .74), hatchMat, 0, 1.01, .37, hatch);
+    add(box(.022, 1.64, .62), toon('#4c626b'), .047, 1.01, .37, hatch);
+    add(box(.043, .30, .11), recess, .073, 1.10, .628, hatch);
+    L.clues.hiddenHatch = add(box(.092, .081, .14), fastener, .092, 1.10, .628, hatch);
+    for (const y of [.27, 1.77]) add(box(.102, .091, .173), fastener, .046, y, .10, hatch);
+    droppedBook = new THREE.Group(); scene.add(droppedBook);
+    const book = droppedBook;
+    book.position.set(leftX + .81, .02, -1.37); book.rotation.y = -.36;
+    add(box(.20, .037, .28), toon('#714637'), 0, .018, 0, book);
+    L.clues.fallenBook = add(box(.18, .017, .26), toon('#d7bb8a'), 0, .029, .008, book);
+    add(box(.20, .011, .28), toon('#714637'), 0, .042, 0, book);
+    add(box(.114, .006, .072), toon('#ddc295'), 0, .05, -.018, book);
   }
   // table with the log book and a frozen mug
   const T = { x: -1.3, z: -0.35, top: 0.76 };
@@ -278,6 +301,7 @@ export function buildRadio(ctx) {
         lockerMoved = hatchOpen = false;
         locker.position.z = -1.55;
         hatch.rotation.y = 0;
+        logbook.visible = true; droppedBook.visible = false; dropTime = null;
       }
       if (warmedRoom) {
         state.shutter = state.shutterGoal = 1;
@@ -289,6 +313,11 @@ export function buildRadio(ctx) {
       chOn = false; chText = ''; drawCh();
       C.green.userData.cap.material.color.set('#1f6b3c');
       heatLed.material.color.set(warmedRoom ? '#ff8a2a' : '#331a0a');
+    },
+    'drop-logbook': () => {
+      if (!discovery) return;
+      logbook.visible = false; droppedBook.visible = true; dropTime = 0;
+      droppedBook.position.copy(logbook.position);
     },
     wrongPress: key => {
       if (key !== 'red') return;
@@ -329,11 +358,22 @@ export function buildRadio(ctx) {
     if (discovery) {
       locker.position.z += ((lockerMoved ? -.54 : -1.55) - locker.position.z) * k;
       hatch.rotation.y += ((hatchOpen ? 1.35 : 0) - hatch.rotation.y) * k;
+      if (dropTime !== null) {
+        dropTime = Math.min(.60, dropTime + dt);
+        const t = dropTime / .60;
+        droppedBook.position.set(
+          THREE.MathUtils.lerp(logbook.position.x, leftX + .81, t),
+          THREE.MathUtils.lerp(logbook.position.y, .02, t * t),
+          THREE.MathUtils.lerp(logbook.position.z, -1.37, t)
+        );
+        droppedBook.rotation.set(Math.sin(t * Math.PI) * .75, .15 - .51 * t, 0);
+        if (dropTime >= .60) dropTime = null;
+      }
     }
   });
 
   // ------------------------------------------------ shots (no people in the room: you are the camera)
-  L.spots = {};
+  L.spots = discovery ? { eliHere: { pos: [-1.71, 0, -.62], ry: 1.13 } } : {};
   L.pan = 0.86;
   L.turnToExplore = true;
   L.shots = {
@@ -364,5 +404,6 @@ export function buildRadio(ctx) {
   if (discovery) {
     L.shots.discovery = () => ({ pos: [-.74, 1.62, -.08], at: [-2.7, .74, -1.54], fov: 63, fixed: true });
     L.shots.fallenBook = L.shots.discovery;
+    L.shots.eliHere = () => ({ pos: [.17, 1.66, .35], at: [-1.64, 1.39, -.60], fov: 47, fixed: true });
   }
 }

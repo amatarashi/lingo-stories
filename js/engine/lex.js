@@ -1,5 +1,6 @@
 // Tap-to-translate dictionary: base forms + a tiny lemmatizer. Tracked words come from episodes.
 const G = {
+  enter: 'войти', ivo: 'Иво', teammate: 'товарищ по команде',
   ahead: 'впереди', approach: 'приближаться', breaking: 'прерывается, трещит',
   cabinet: 'шкаф', colour: 'цвет', confirm: 'подтвердить', damage: 'повредить',
   detail: 'деталь', disappear: 'исчезать', else: 'ещё, другой', fallen: 'упавший',

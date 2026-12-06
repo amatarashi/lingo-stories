@@ -31,6 +31,7 @@ const STORY = {
     generator: async () => (await import('../stories/a/loc-generator.js')).buildGenerator,
     entry: async () => (await import('../stories/a/loc-entry.js')).buildEntry,
     stairs: async () => (await import('../stories/a/loc-entry.js')).buildStairs,
+    pad: async () => (await import('../stories/a/loc-entry.js')).buildPad,
   } },
   c: { mood: 'coast', locs: {
     platform: async () => (await import('../stories/c/loc-platform.js')).buildPlatform,
@@ -419,12 +420,12 @@ async function taskBeat(b, advance) {
           clearTimeout(toastT);
           $('toast').classList.add('hide');
           world.onTap(null);
-          sfx('click'); haptic('medium'); world.fx('press', k);
+          sfx(st.sound || 'click'); haptic('medium'); world.fx('press', k);
           setTimeout(fin, 450);
           return;
         }
         sfx('bad'); haptic('rigid'); world.fx('wrongPress', k);
-        toast(`✋ ${esc(L(b.wrong.text))}<br><small>${esc(L(b.wrong.ru))}</small>`, 2400);
+        toast(`✋ ${esc(L(b.wrong?.text) || 'Try the marked control.')}<br><small>${esc(L(b.wrong?.ru) || 'Попробуй нажать на отмеченный элемент.')}</small>`, 2400);
         if (++wrong >= 2) { R.helped = true; showHint(); }
       });
     });
@@ -705,9 +706,8 @@ function caption(text) {
 async function sceneBeat(b) {
   dlg.classList.add('hidden'); hidePop();
   const key = sceneKey(ep.scenes[b.to]);
-  if (world.location !== key) { sfx('whoosh'); await world.enter(key, b.shot || 'establish'); lastWho = null; lastPhone = false; }
-  else world.shot(b.shot || 'establish');
-  if (b.reset) world.fx('reset');
+  if (world.location !== key) { sfx('whoosh'); lastWho = null; lastPhone = false; }
+  await world.enter(key, b.shot || 'establish', false, b.reset);
   if (b.caption) { caption(b.caption); await sleep(1700); }
 }
 
@@ -850,11 +850,14 @@ export async function prepare(entry, onProgress) {
 async function runEpisode(mod, story, h) {
   ep = mod; hooks = h; world = await getStage(); storyId = story;
   world.checkContext();
-  document.body.dataset.story = story; setMood(STORY[story].mood); $('veil').className = '';
+  document.body.dataset.story = story; document.body.dataset.episode = mod.id; setMood(STORY[story].mood); $('veil').className = '';
   // start in the first location (the one the first scene beat names, or the only one)
   const firstScene = mod.beats.find(b => b.type === 'scene');
-  await world.enter(sceneKey(mod.scenes[firstScene ? firstScene.to : Object.keys(mod.scenes)[0]]), firstScene?.shot || 'establish', true);
-  world.pause(false); world.fx('reset', mod.initialSceneState);
+  const firstKey = sceneKey(mod.scenes[firstScene ? firstScene.to : Object.keys(mod.scenes)[0]]);
+  const firstState = firstScene?.reset;
+  await world.enter(firstKey, firstScene?.shot || 'establish', true,
+    (firstState && firstState !== true ? firstState : mod.initialSceneState) || true);
+  world.pause(false);
   unlock(); startRain(); startMusic(); setMusic(S.music); ambience(true);
   voiceState.on = S.voice; paintVoice();
   resetRun(); hidePop(); R.run++;

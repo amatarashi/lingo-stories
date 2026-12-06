@@ -1,11 +1,11 @@
-import previous, { arcticCrew } from './a04.js';
+import previous, { arcticCrew, northEntry } from './a04.js';
 import { levels, line, choice, option, word } from './episode.js';
 
 export default {
   id: 'A-05', story: previous.story, title: 'The Wrong Light', part: 'Episode 5', icon: '💡',
-  chars: { ...arcticCrew, pilot: { name: 'Rescue pilot', voice: 'bm_george+radio', via: 'radio', color: '#91d8e6' } },
+  chars: { ...arcticCrew, pilot: { name: 'Rescue pilot', role: 'Рация · канал 3', icon: '📻', voice: 'bm_george+radio', via: 'radio', color: '#91d8e6' } },
   initialSceneState: { warmedRoom: true },
-  scenes: { radio: previous.scenes.radio, south: { loc: 'entry', mood: 'south', cast: ['scout'] } },
+  scenes: { north: northEntry, pad: { loc: 'pad', cast: [] }, radio: previous.scenes.radio, south: { loc: 'entry', mood: 'south', cast: ['scout'] } },
   endTitle: 'The wrong light',
   teaser: 'The rescue crew is following the light you just brought back.',
   teaserRu: 'Спасатели идут на огонь, который ты сам только что включил.',
@@ -21,6 +21,8 @@ export default {
       ru: 'Обе строки отмечены временем 08:14. Маяк включился в ту же минуту, когда заработал генератор.' },
   },
   beats: [
+    { type: 'scene', to: 'north', shot: 'first-group', caption: 'N1 · North airlock', reset: 'first-arrived' },
+    line('narr', 'The north door is still open. Ivo and two others are inside.', 'Ivo and the two people with him are already inside. You leave the north door open and go back to the radio.', 'Ivo brings his two teammates in from the cold. You leave the north door open so the missing group can enter, and return to the radio.', 'Иво с двумя товарищами уже внутри. Ты оставляешь северную дверь открытой и возвращаешься к рации.', { shot: 'first-group' }),
     { type: 'scene', to: 'radio', shot: 'radio-close', caption: 'Aurora-7 · Two open lines' },
     { type: 'fx', fx: 'channel', v: 9 },
     line('crew', 'We can hear you. Open the door.', 'You said you were at the door. We’re here. Open it.', 'You called us to the door. We can still hear you through the speaker, but the door won’t move.', 'Ты звал нас к двери. Мы слышим тебя из динамика, но дверь не открывается.'),
@@ -31,20 +33,20 @@ export default {
     { label: 'place', type: 'decode', who: 'maya', shot: 'radio', text: 'They are at the {south} gate.', ru: 'Они у южных ворот.', options: ['south', 'north', 'main'] },
     line('narr', 'You ask them to wait by the wall.', 'You ask them to step back from the gate and wait beside the wall.', 'You tell them to step away from the gate, find the building wall and wait there together.', 'Ты просишь их отойти от ворот и ждать вместе у стены станции.'),
     line('crew', 'We’re at the wall. All three of us.', 'We can still see the red gates. We’re at the wall, all three together.', 'We’ve reached the wall. We’re staying here. All three of us can hear you.', 'Мы у стены, все трое вместе. Красные ворота видим отсюда.'),
-    { type: 'scene', to: 'south', shot: 'wide', caption: 'Aurora-7 · Inside the south entrance', reset: true },
-    line('scout', 'The tower was dark before.', 'That tower was dark when I carried you in.', 'When I carried you back, there wasn’t a light on that tower. I remember looking for it in the snow.', 'Когда я нёс тебя обратно, вышка была тёмной. Помню, что искал её огонь в снегу.', { shot: 'wide' }),
+    { type: 'scene', to: 'south', shot: 'wide', caption: 'S2 · South beacon room', reset: true },
+    line('scout', 'The tower was dark before.', 'That tower was dark when I carried you in.', 'When I carried you back, there wasn’t a light on that tower. I remember looking for it in the snow.', 'Когда я нёс тебя обратно, вышка была тёмной. Помню, что искал её огонь в снегу.', { shot: 'scout' }),
     { type: 'explore', views: ['safetyNotice', 'powerLog'], clues: ['safetyNotice','powerLog'], need: ['safetyNotice','powerLog'],
       hint: 'Check the warning and the power log.', hintRu: 'Осмотри предупреждение на стене и журнал питания.' },
     line('aria', 'Compare the two times.', 'Check the time on both lines. What came on with the generator?', 'Both entries are in the log. Put them side by side. What else came on when power returned?', 'Сопоставь время в обеих строках. Что ещё включилось, когда вернулось питание?', { shot: 'powerLog' }),
     { type: 'decode', mode: 'word', who: 'aria', shot: 'powerLog', text: 'The generator switched on the {beacon}.', ru: 'При запуске генератора включился маяк.', options: ['beacon','radio','door'] },
     line('eli', 'That’s when my room warmed up.', 'That’s when my room started getting warm.', 'That’s the minute I felt the heat come back into my room.', 'В эту минуту у меня стало тепло.', { shot: 'beacon' }),
-    line('scout', 'That light shows the old landing place.', 'Anyone coming in from the air will still think that light marks the landing pad.', 'Someone in the air will see that light before they see the broken platform below it.', 'С воздуха сначала заметят огонь. Повреждённую площадку под ним ещё не видно.', { shot: 'beacon' }),
+    line('scout', 'That light shows the old landing place.', 'Anyone coming in from the air will still think that light marks the landing pad.', 'Someone in the air will see that light before they see the broken platform below it.', 'С воздуха сначала заметят огонь. Повреждённую площадку под ним ещё не видно.', { shot: 'scout' }),
     { type: 'fx', fx: 'static' },
     line('maya', 'Rescue is on channel three.', 'I’ve reached the rescue crew. Switch to channel three.', 'I’ve reached the rescue crew. Switch to three. They’re close enough to see the station.', 'Я связалась со спасателями. Переключись на третий канал. Они уже видят станцию.'),
     { type: 'fx', fx: 'channel', v: 3 },
     line('pilot', 'We see your [beacon]. We’re coming in from the south.', 'We can see your [beacon]. We’re coming in from the south.', 'We have your [beacon] in sight. We’re coming in from the south.', 'Видим ваш огонь. Заходим с юга.', { shot: 'beacon' }),
-    { type: 'fx', fx: 'approach' },
-    line('narr', 'A second light moves through the snow.', 'Beyond the red gates, a second light moves towards the first.', 'One light holds still outside the red gates. A second light is moving towards it through the snow.', 'За красными воротами горит один неподвижный огонь. Через снег к нему движется второй.', { shot: 'approach' }),
+    { type: 'scene', to: 'pad', shot: 'wide', caption: 'S2 · South landing pad', reset: 'approach' },
+    line('narr', 'A second light moves through the snow.', 'Beyond the red gates, a second light moves towards the first.', 'One light holds still outside the red gates. A second light is moving towards it through the snow.', 'За красными воротами горит один неподвижный огонь. Через снег к нему движется второй.', { shot: 'wide' }),
     { type: 'end' },
   ],
 };

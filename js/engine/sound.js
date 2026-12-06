@@ -143,6 +143,11 @@ export function sfx(name) {
         tone(405, .047, { type: 'sine', vol: .035, slide: .71, at });
       });
       break;
+    case 'airlock-slide':
+      tone(155, .11, { type: 'triangle', vol: .09, slide: .63 });
+      tone(62, .60, { type: 'sawtooth', vol: .045, slide: 1.34, at: .08 });
+      tone(105, .13, { type: 'triangle', vol: .095, slide: .55, at: .67 });
+      break;
     case 'door-knocks':
       [0, .62, 1.53].forEach((at, i) => {
         tone(92, .16, { type: 'triangle', vol: i === 0 ? .045 : .13, slide: .54, at });

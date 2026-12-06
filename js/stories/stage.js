@@ -35,15 +35,16 @@ function grade(c) {
   const hsl = {}; c.getHSL(hsl);
   return new THREE.Color().setHSL(hsl.h, hsl.s * 0.82, Math.min(0.92, hsl.l * 1.04 + 0.015)).lerp(new THREE.Color('#ffb070'), 0.06);
 }
-export function toonify(root, { skinned = false, tint = {}, dark = false, painted = false } = {}) {
+export function toonify(root, { skinned = false, tint = {}, meshTint = {}, dark = false, painted = false } = {}) {
   root.traverse(o => {
     if (!o.isMesh) return;
     const conv = m => {
-      let base = tint[m.name] ? new THREE.Color(tint[m.name]) : grade(m.color.clone());
+      const color = (meshTint[o.name] || meshTint[o.parent?.name])?.[m.name] || tint[m.name];
+      let base = color ? new THREE.Color(color) : grade(m.color.clone());
       if (dark) base = new THREE.Color('#0c0e14');
       // textured characters (image-to-3D, Backstage): keep the painted texture, only toon-shade it
       // VRoid recolours (Shader Color) live in the material colour, not in the texture, so painted models keep it
-      if (skinned && m.map && !dark) return new THREE.MeshToonMaterial({ map: m.map, color: tint[m.name] ? new THREE.Color(tint[m.name]) : painted ? m.color.clone() : new THREE.Color('#ffffff'), gradientMap: painted ? GRAD_SOFT : GRAD, name: m.name, transparent: m.transparent, alphaTest: m.alphaTest, side: m.side, depthWrite: m.depthWrite });
+      if (skinned && m.map && !dark) return new THREE.MeshToonMaterial({ map: m.map, color: color ? new THREE.Color(color) : painted ? m.color.clone() : new THREE.Color('#ffffff'), gradientMap: painted ? GRAD_SOFT : GRAD, name: m.name, transparent: m.transparent, alphaTest: m.alphaTest, side: m.side, depthWrite: m.depthWrite });
       return skinned ? new THREE.MeshToonMaterial({ color: base, gradientMap: GRAD, name: m.name }) : toon(base);
     };
     o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
@@ -170,7 +171,7 @@ export function createStage(canvas) {
     const g = await loadOnce(modelFile(def));
     let o = SkeletonUtils.clone(g.scene);
     const vrm = o.userData.vrm;
-    toonify(o, { skinned: true, tint: def.tint || {}, dark: def.silhouette, painted: !!vrm });
+    toonify(o, { skinned: true, tint: def.tint, meshTint: def.meshTint, dark: def.silhouette, painted: !!vrm });
     o.traverse(m => { if (m.isMesh) { m.castShadow = !MOBILE; m.frustumCulled = false; } });
     if (vrm?.flip) { const w = new THREE.Group(); o.rotation.y = Math.PI; w.add(o); o = w; }
     clipCache[def.model] ||= retarget(o, lib.src, lib.clips, lib.rest, vrm ? { map: vrmMap(vrm.bones), mappedOnly: true } : undefined);
@@ -218,6 +219,29 @@ export function createStage(canvas) {
     }
     // a VRM head bone may have its own rest rotation: remember it so "look at" starts from the real forward direction
     o.updateMatrixWorld(true);
+    if (def.stationBadge) {
+      const chest = o.getObjectByName('Chest');
+      if (chest) {
+        const id = def.stationBadge;
+        const map = canvasTex(96, 96, g => {
+          g.fillStyle = '#263841'; g.fillRect(0, 0, 96, 96);
+          g.strokeStyle = '#a7bbb6'; g.lineWidth = 5; g.strokeRect(4, 4, 88, 88);
+          g.fillStyle = '#edf0dc';
+          if (id === 'bird') {
+            g.beginPath(); g.moveTo(12, 39); g.lineTo(32, 45); g.lineTo(48, 57);
+            g.lineTo(67, 45); g.lineTo(84, 36); g.lineTo(72, 59);
+            g.lineTo(48, 75); g.lineTo(26, 59); g.fill();
+          } else {
+            g.font = 'bold 50px sans-serif'; g.textAlign = 'center'; g.fillText(id, 48, 65);
+          }
+        });
+        const badge = new THREE.Mesh(new THREE.PlaneGeometry(.087, .087), new THREE.MeshBasicMaterial({ map }));
+        const point = chest.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(id === 'bird' ? -.217 : -.095, .03, id === 'bird' ? .113 : .143));
+        chest.add(badge); badge.position.copy(chest.worldToLocal(point));
+        badge.quaternion.copy(chest.getWorldQuaternion(new THREE.Quaternion()).invert());
+        badge.scale.setScalar(1 / chest.getWorldScale(new THREE.Vector3()).x);
+      }
+    }
     const headRest = vrm ? headBone.getWorldQuaternion(new THREE.Quaternion()) : null;
     return { o, mixer, acts, head: headBone, headRest, def, cur: null, lookAt: null, face: vrm && !def.silhouette ? makeFace(o, vrm.faces) : null };
   }
@@ -234,7 +258,7 @@ export function createStage(canvas) {
     await Promise.all(baseModels.map(file => loadOnce(file).then(tick)));
     await base();
     const scene = new THREE.Scene(), statics = new THREE.Group(); scene.add(statics);
-    const L = { key, scene, statics, clues: {}, shots: {}, spots: {}, anims: [], chars: {}, mixers: [], markers: {}, fx: {}, wide: 'wide', pan: 3.6 };
+    const L = { key, scene, statics, clues: {}, shots: {}, spots: {}, anims: [], chars: {}, markers: {}, fx: {}, wide: 'wide', pan: 3.6 };
     const add = (geo, mat, x, y, z, parent = statics, o = {}) => {
       const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z);
       if (o.rot) m.rotation.set(...o.rot);
@@ -248,14 +272,14 @@ export function createStage(canvas) {
     const ctx = {
       THREE, L, scene, statics, add, place, mood, MOBILE,
       box: (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl: (rt, rb, h, s = 12) => new THREE.CylinderGeometry(rt, rb, h, s),
-      head: id => head(L, id), portrait,
+      head: id => head(L, id), play: (id, name) => play(id, name, .24, L), portrait,
     };
     build(ctx);
     for (const id of cast) {
       const def = chars[id], spot = L.spots[id]; if (!def?.model || !spot) { tick(); continue; }
       const ch = await makeChar(def);
       ch.o.position.set(...spot.pos); ch.o.rotation.y = spot.ry; ch.base = spot.base || 'idle';
-      scene.add(ch.o); L.mixers.push(ch.mixer); L.chars[id] = ch;
+      scene.add(ch.o); L.chars[id] = ch;
       if (L.charTargets?.includes(id)) L.clues[id] = ch.o; // people the player can tap ("find Fiona")
       play(id, ch.base, 0, L);
       ch.shadow = add(new THREE.CircleGeometry(0.42, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.35, depthWrite: false }), spot.pos[0], 0.01, spot.pos[2], scene, { rot: [-Math.PI / 2, 0, 0] });
@@ -273,11 +297,19 @@ export function createStage(canvas) {
   const fade = document.createElement('div');
   fade.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4;transition:opacity .45s ease';
   document.body.appendChild(fade);
-  async function enter(key, startShot = 'wide', instant = false) {
-    const L = locs[key]; if (!L || L === loc) { if (L) shot(startShot, instant); return; }
+  async function enter(key, startShot = 'wide', instant = false, reset) {
+    const L = locs[key];
+    if (!L) return;
+    if (L === loc) {
+      if (reset) L.fx.reset?.(reset === true ? undefined : reset);
+      shot(startShot, instant);
+      return;
+    }
     if (loc && !instant) { fade.style.opacity = '1'; await new Promise(r => setTimeout(r, 480)); }
     if (loc) { setExplore(null); loc.exploring = null; }
     loc = L; panGoal = panCur = savedPan = 0;
+    if (reset) L.fx.reset?.(reset === true ? undefined : reset);
+    updateRenderBudget();
     shot(startShot, true);
     if (!instant) { await new Promise(r => setTimeout(r, 60)); fade.style.opacity = '0'; }
   }
@@ -411,7 +443,7 @@ export function createStage(canvas) {
   }
   async function makePortraits(defs) {
     checkContext();
-    const missing = Object.entries(defs).filter(([id, def]) => !portraits[id] && (def.icon || def.model));
+    const missing = Object.entries(defs).filter(([id, def]) => !portraits[id] && def.portrait !== false && (def.icon || def.model));
     if (!missing.length) return portraits;
     await base();
     const studio = new THREE.Scene();
@@ -489,13 +521,28 @@ export function createStage(canvas) {
     if (fps < 28 && ratio > lowDpr) { ratio = Math.max(lowDpr, ratio - 0.25); renderer.setPixelRatio(ratio); resize(); }
     else if (fps > 52 && ratio < topDpr) { ratio = Math.min(topDpr, ratio + 0.25); renderer.setPixelRatio(ratio); resize(); }
   }
-  const clock = new THREE.Clock(); let t = 0, paused = false;
-  renderer.setAnimationLoop(() => {
+  let budgeted = false;
+  function updateRenderBudget() {
+    const next = MOBILE && !!loc?.mobileBudget;
+    if (next === budgeted) return;
+    budgeted = next;
+    frames = acc = 0;
+    renderer.setPixelRatio(budgeted ? Math.min(topDpr, 1.2) : ratio);
+    resize();
+  }
+  const clock = new THREE.Clock(); let t = 0, paused = false, lastFrame = 0;
+  renderer.setAnimationLoop(now => {
     if (document.hidden || paused || !loc || renderer.getContext().isContextLost()) return;
+    if (budgeted && now - lastFrame < 1000 / 30 - 2) return;
+    lastFrame = now;
     const dt = Math.min(0.05, clock.getDelta()); t += dt;
-    adapt(dt);
-    for (const m of loc.mixers) m.update(dt);
-    for (const ch of Object.values(loc.chars)) { applyLook(ch, dt * 1.5); ch.face?.update(dt, ch.talking); }
+    if (!budgeted) adapt(dt);
+    for (const ch of Object.values(loc.chars)) {
+      if (!ch.o.visible) continue;
+      ch.mixer.update(dt);
+      applyLook(ch, dt * 1.5);
+      ch.face?.update(dt, ch.talking);
+    }
     for (const f of loc.anims) f(dt, t);
     const k = 1 - Math.pow(0.02, dt);
     cur.pos.lerp(goal.pos, k); cur.at.lerp(goal.at, k);
@@ -517,7 +564,7 @@ export function createStage(canvas) {
   return {
     MOBILE, load, enter, checkContext,
     get location() { return loc?.key; },
-    present: id => !!loc?.chars[id],
+    present: id => loc?.chars[id]?.o.visible === true,
     mood: (id, name) => loc?.chars[id]?.face?.setMood(name),
     shot, setSpeaker, talk, play: (id, n, f) => play(id, n, f), setBase, setExplore,
     onTap: (tap, turn = null) => { tapHandler = tap; turnHandler = turn; },
