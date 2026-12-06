@@ -125,8 +125,17 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
   for (const dx of [-.57, 0, .57]) cube(.037, 2.22, .024, trim, dx, 0, .079, gate);
   cube(1.63, .075, .19, frame, 3.96, 2.39, -2.93);
   cube(.132, .055, .15, amber, .58, .07, .11, gate);
-  L.clues.porterBell = sign(.42, .34, 'CALL', 3.53, 1.38, -2.83, '#234d57');
-  L.clues.serviceSign = sign(.6, .32, 'EXIT', 4.22, 1.4, -2.83, '#333d4b');
+  const intercom = new THREE.Group();
+  intercom.position.set(2.99, 1.35, -2.84);
+  scene.add(intercom);
+  cube(.35, .46, .10, frame, 0, 0, 0, intercom);
+  cube(.3, .41, .042, trim, 0, 0, .057, intercom);
+  for (const y of [.116, .14, .164]) cube(.147, .01, .012, frame, 0, y, .085, intercom);
+  add(cyl(.062, .065, .021, 16), amber, .0, -.125, .087, intercom, { rot: [Math.PI / 2, 0, 0] });
+  const label = sign(.227, .086, 'CALL', 0, 0, 0, '#28424a');
+  intercom.add(label); label.position.set(0, -.005, .092);
+  L.clues.porterBell = intercom;
+  L.clues.serviceSign = sign(.44, .21, 'EXIT', 4.16, 1.46, -2.83, '#29454a');
   for (const x of [-.45, .85]) cube(.083, .77, .51, frame, x, .385, 2.48);
   cube(1.82, .075, .66, surfaces.wood, .2, .794, 2.47);
   sign(1.36, .37, 'STAFF ONLY', .08, 2.59, 3.82).rotation.y = Math.PI;
@@ -240,6 +249,7 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
     bounds(.2, .42, 2.47, 1.82, .86, .66),
     bounds(1.58, 1, -.7, 3.12, 2, .53),
     bounds(4.26, 1.18, -2.95, 2.42, 2.35, .23),
+    bounds(.08, 1.14, 3.93, 1.79, 2.28, .23),
   ];
 
   const initialSpots = {
@@ -256,15 +266,16 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
   };
   L.shots = {
     establish: shot([.8, 2.42, 4.8], [-.24, 1.55, -3.34], 57),
-    ferry: shot([.18, 2.38, -4.26], [-.64, 1.76, -22.94], 67),
-    wide: shot([.4, 2.2, 4.8], [.03, 1.36, -.78], 57),
+    ferry: shot([-.65, 2.42, -4.28], [-1.17, 1.77, -22.05], 68),
+    'ferry-bow': shot([.52, 2.53, -3.92], [-.16, 1.78, -21.46], 71),
+    wide: shot([.08, 2.24, 3.03], [.17, 1.37, -1.05], 60),
     lockers: shot([.72, 1.75, 3.27], [1.87, 1.28, .01], 49),
     archive: shot([1.37, 1.45, 1.32], [1.64, .79, .4], 44),
     main: shot([-3.12, 1.92, -.48], [-3.83, 1.38, -5.68], 51),
     service: shot([2.77, 1.99, -.58], [3.77, 1.36, -4.98], 54),
-    'gate-panel': shot([3.84, 1.95, -.24], [3.86, 1.26, -2.78], 44),
+    'gate-panel': shot([3.82, 1.94, .64], [3.57, 1.23, -2.83], 49),
     'hall-panel': shot([-2.43, 1.84, .82], [-2.49, 1.12, -1.77], 44),
-    'side-route': shot([3.83, 2.18, 2.24], [3.45, 1.32, -2.62], 57),
+    'side-route': shot([4.76, 2.06, 2.4], [3.59, 1.43, -2.53], 60),
     'hall-route': shot([-.73, 2.19, 3.39], [-1.12, 1.27, -1.82], 60),
     safe: shot([.07, 2.15, .55], [.04, 1.49, 3.12], 61),
     tape: shot([.18, 1.48, 1.58], [.12, 1.02, 2.38], 44),

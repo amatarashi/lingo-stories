@@ -83,50 +83,105 @@ export function terminalMaterials(THREE) {
 export function buildFerry({ THREE, add, box, cyl, statics }, paint) {
   const hullBlue = paint('#243c50'), rust = paint('#612f35'), ivory = paint('#a9b5b3');
   const steel = paint('#536b74'), deck = paint('#2b434b'), mast = paint('#aeb6af');
+  const rubber = paint('#1b282e');
   const glow = new THREE.MeshBasicMaterial({ color: '#ffc783' });
   const glass = new THREE.MeshBasicMaterial({ color: '#54737a' });
   const ferry = new THREE.Group();
-  ferry.position.set(-.6, .18, -23.7);
-  ferry.rotation.y = -.13;
+  ferry.position.set(-.95, .18, -22.6);
+  ferry.rotation.y = -.56;
   statics.add(ferry);
   const piece = (w, h, d, material, x, y, z) => add(box(w, h, d), material, x, y, z, ferry);
-  const outline = new THREE.Shape();
-  outline.moveTo(-6.25, .6); outline.lineTo(-5.65, -.5);
-  outline.lineTo(4.72, -.5); outline.quadraticCurveTo(5.58, -.28, 6.32, .55);
-  outline.lineTo(6.65, 1.15); outline.lineTo(-6.22, 1.15); outline.closePath();
-  add(new THREE.ExtrudeGeometry(outline, { depth: 2.85, steps: 1, bevelEnabled: false, curveSegments: 5 }),
-    hullBlue, 0, 0, -1.32, ferry);
-  piece(10.43, .22, .05, rust, -.13, -.15, 1.544);
-  piece(12, .13, 2.98, ivory, -.03, 1.14, .06);
-  piece(11.45, .08, 2.66, deck, -.13, 1.26, .08);
-  piece(7.25, 1.2, 2.43, ivory, -.43, 1.86, .05);
-  piece(7.94, .08, 2.59, rust, -.3, 2.47, .05);
-  piece(3.21, .85, 2.12, steel, 2.47, 2.88, .04);
-  piece(3.46, .10, 2.32, ivory, 2.45, 3.32, .03);
-  for (let i = 0; i < 10; i++) {
-    const x = -3.48 + i * .65;
-    piece(.49, .49, .035, deck, x, 1.96, 1.282);
-    piece(.38, .36, .02, i % 4 === 1 ? glass : glow, x, 2, 1.308);
-    piece(.017, .37, .024, steel, x - .03, 2, 1.327);
+  // Widths at successive sections form the bluff stern, rounded beam and tapered bow.
+  const sections = [
+    [-6.15, .12, .01], [-5.91, 1.04, .01], [-5.45, 1.60, 0],
+    [-4.54, 1.81, 0], [1.32, 1.86, 0], [3.15, 1.76, .03],
+    [4.57, 1.53, .10], [5.66, 1.11, .23], [6.36, .61, .38], [6.64, .09, .49],
+  ];
+  const hullPoint = ([x, beam, rise], height, width, side) => [x, height + rise, side * beam * width];
+  const quad = (vertices, a, b, c, d, flip = false) => {
+    vertices.push(...(flip ? [a, d, c, a, c, b] : [a, b, c, a, c, d]).flat());
+  };
+  const surface = (vertices, material) => {
+    const shape = new THREE.BufferGeometry();
+    shape.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    shape.computeVertexNormals();
+    add(shape, material, 0, 0, 0, ferry);
+  };
+  const bands = [
+    [-.48, .63, -.17, .85, rubber],
+    [-.17, .85, .06, .94, rust],
+    [.06, .94, 1.1, 1, hullBlue],
+    [1.10, 1, 1.19, 1, ivory],
+  ];
+  for (const [lo, lowerWidth, hi, upperWidth, material] of bands) {
+    const vertices = [];
+    for (const sign of [-1, 1]) for (let i = 1; i < sections.length; i++) {
+      const a = sections[i - 1], b = sections[i];
+      quad(vertices, hullPoint(a, lo, lowerWidth, sign), hullPoint(b, lo, lowerWidth, sign),
+        hullPoint(b, hi, upperWidth, sign), hullPoint(a, hi, upperWidth, sign), sign < 0);
+    }
+    for (const [end, flip] of [[sections[0], true], [sections.at(-1), false]]) {
+      quad(vertices, hullPoint(end, lo, lowerWidth, 1), hullPoint(end, lo, lowerWidth, -1),
+        hullPoint(end, hi, upperWidth, -1), hullPoint(end, hi, upperWidth, 1), flip);
+    }
+    surface(vertices, material);
   }
-  for (const x of [1.32, 1.96, 2.6, 3.24, 3.88]) piece(.49, .36, .042, glass, x, 2.94, 1.123);
-  for (const x of [-5.62, -4.92, -4.25, 4.07, 4.78, 5.41, 5.96]) {
-    piece(.043, .5, .052, mast, x, 1.51, 1.48);
+  const decks = [];
+  for (let i = 1; i < sections.length; i++) {
+    const a = sections[i - 1], b = sections[i];
+    quad(decks, hullPoint(a, 1.191, 1, -1), hullPoint(a, 1.191, 1, 1),
+      hullPoint(b, 1.191, 1, 1), hullPoint(b, 1.191, 1, -1));
   }
-  for (const y of [1.51, 1.76]) {
-    piece(1.63, .042, .049, mast, -4.96, y, 1.48);
-    piece(2.04, .042, .049, mast, 5.02, y, 1.48);
+  surface(decks, deck);
+  piece(7.08, .96, 2.65, ivory, -.63, 1.72, 0);
+  piece(7.42, .12, 2.89, steel, -.66, 2.23, 0);
+  piece(7.45, .049, 2.92, rust, -.65, 2.305, 0);
+  piece(2.88, .87, 2.34, steel, 1.51, 2.75, 0);
+  piece(3.17, .14, 2.59, ivory, 1.49, 3.23, 0);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 10; i++) {
+      const x = -3.81 + i * .65;
+      piece(.49, .48, .03, deck, x, 1.79, side * 1.331);
+      piece(.39, .36, .03, i % 4 === 1 ? glass : glow, x, 1.81, side * 1.355);
+      piece(.018, .36, .029, steel, x - .027, 1.81, side * 1.377);
+    }
+    for (const x of [.58, 1.16, 1.75, 2.33]) piece(.48, .36, .042, glass, x, 2.87, side * 1.191);
+    for (const [start, end] of [[1, 4], [4, 9]]) {
+      for (let i = start; i <= end; i++) {
+        const [x, beam, rise] = sections[i];
+        piece(.045, .49, .052, mast, x, 1.435 + rise, side * beam * .961);
+        if (i === start) continue;
+        const a = sections[i - 1];
+        const from = new THREE.Vector3(...hullPoint(a, 1.64, .961, side));
+        const to = new THREE.Vector3(...hullPoint(sections[i], 1.64, .961, side));
+        const rail = piece(.047, from.distanceTo(to), .045, mast, 0, 0, 0);
+        rail.position.copy(from.clone().lerp(to, .5));
+        rail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.sub(from).normalize());
+      }
+    }
+    for (const x of [-4.25, -.87, 2.73]) add(cyl(.19, .19, .17, 9), rubber,
+      x, .58, side * 1.81, ferry, { rot: [Math.PI / 2, 0, 0] });
   }
-  piece(1.14, .61, .8, rust, -2.94, 2.78, .02);
-  piece(1.21, .16, .86, deck, -2.94, 3.12, .02);
-  piece(.085, 1.18, .085, mast, 2.2, 3.89, -.03);
-  piece(.93, .047, .073, mast, 2.2, 4.09, -.03);
-  piece(.14, .09, .11, glow, 2.2, 4.49, -.03);
-  add(cyl(.17, .17, .04, 12), new THREE.MeshBasicMaterial({ color: '#8e3841' }), -5.38, 1.5, 1.51, ferry, { rot: [Math.PI / 2, 0, 0] });
+  for (const z of [-.84, -.29, .29, .84]) piece(.045, .35, .43, glass, 2.966, 2.86, z);
+  piece(1.2, .61, .87, rust, -2.62, 2.61, 0);
+  piece(1.24, .17, .92, deck, -2.62, 2.99, 0);
+  piece(.084, .94, .08, mast, 1.45, 3.77, -.03);
+  piece(.073, .045, .9, mast, 1.45, 3.93, -.03);
+  piece(.135, .09, .11, glow, 1.45, 4.27, -.03);
+  for (const z of [-.46, .46]) {
+    piece(.97, .09, .39, steel, 4.55, 1.37, z);
+    add(cyl(.12, .13, .22, 10), deck, 4.89, 1.49, z, ferry);
+    add(cyl(.16, .16, .06, 10), mast, 4.89, 1.62, z, ferry);
+  }
+  const ramp = piece(1.44, .54, 1.68, steel, 5.63, 1.5, 0);
+  ramp.rotation.z = .13;
+  for (const z of [-.63, .63]) piece(.9, .06, .07, rust, 5.55, 1.795, z);
+  const lifeRing = new THREE.TorusGeometry(.146, .045, 6, 13);
+  for (const side of [-1, 1]) add(lifeRing, paint('#c86143'), -4.55, 1.59, side * 1.76, ferry);
   const name = canvasTex(256, 64, (c, w, h) => {
     c.fillStyle = '#e2e8e2'; c.font = 'bold 33px sans-serif'; c.textAlign = 'center';
     c.fillText('GREY HERON', w / 2, h * .69, w - 10);
   });
-  add(new THREE.PlaneGeometry(2.62, .655), new THREE.MeshBasicMaterial({ map: name, transparent: true, depthWrite: false }),
-    3.64, .79, 1.57, ferry);
+  add(new THREE.PlaneGeometry(2.36, .59), new THREE.MeshBasicMaterial({ map: name, transparent: true, depthWrite: false }),
+    1.63, .77, 1.854, ferry);
 }

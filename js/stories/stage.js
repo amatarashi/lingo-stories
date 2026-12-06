@@ -459,7 +459,7 @@ export function createStage(canvas) {
     previousFrame.hidden = false;
     return new Promise(resolve => {
       const animation = previousFrame.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: fast ? 215 : 650, easing: fast ? 'ease-out' : 'ease-in-out', fill: 'forwards',
+        duration: fast ? 520 : 650, easing: 'ease-in-out', fill: 'forwards',
       });
       const view = { animation, resolve };
       viewTransition = view;
@@ -602,12 +602,9 @@ export function createStage(canvas) {
     const finalCamera = camera.clone();
     finalCamera.position.copy(goal.pos); aimCamera(finalCamera, goal.at, panGoal);
     const distance = from.distanceTo(to);
-    // A wide swing in a small set can put a wall in frame even when the lens path is clear.
-    if ((loc.fastCamera && (distance > 4 || camera.quaternion.angleTo(finalCamera.quaternion) > 1.15)) || !clearCameraPath(from, to)) {
-      return dissolveView(settle, loc.fastCamera);
-    }
+    if (!clearCameraPath(from, to)) return dissolveView(settle, loc.fastCamera);
     const duration = loc.fastCamera
-      ? THREE.MathUtils.clamp(245 + distance * 48, 245, 440)
+      ? THREE.MathUtils.clamp(460 + distance * 110, 460, 920)
       : THREE.MathUtils.clamp(540 + distance * 145, 540, 1200);
     return new Promise(resolve => {
       viewTransition = {
