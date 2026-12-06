@@ -58,7 +58,7 @@ export default {
     { type: 'scene', to: 'radio', shot: 'room2', caption: 'Aurora-7 · Radio room', reset: { warmedRoom: true } },
     { type: 'fx', fx: 'drop-logbook' },
     line('narr', 'The logbook falls behind the [cabinet].', 'You reach for the logbook. It slips and lands behind the [cabinet].', 'You reach for the logbook to check the road from Nord. It slides off the edge and drops behind the [cabinet].', 'Ты тянешься к журналу, чтобы проверить дорогу с Норда. Журнал соскальзывает за шкаф.', { shot: 'discovery' }),
-    { type: 'explore', views: ['discovery'], clues: ['fallenBook'], need: ['fallenBook'], hint: 'Pick up the fallen logbook.', hintRu: 'Подними журнал, упавший за шкаф.' },
+    { type: 'explore', views: ['fallenBook'], clues: ['fallenBook'], need: ['fallenBook'], hint: 'Pick up the fallen logbook.', hintRu: 'Подними журнал, упавший за шкаф.' },
     { type: 'task', who: 'narr', shot: 'discovery', targets: ['locker'],
       steps: [{ do: 'locker', text: 'Move the cabinet away from the wall.', ru: 'Отодвинь шкаф от стены.' }] },
     line('eliHere', 'That’s a door. Where does it go?', 'There’s a door behind the cabinet. Is it on the map?', 'That’s a door. I’ve lived one room away from it and never seen it on a map.', 'Это дверь. Я жил в соседнем отсеке и ни разу не видел её на схеме.', { shot: 'eliHere' }),

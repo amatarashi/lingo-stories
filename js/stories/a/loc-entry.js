@@ -175,7 +175,7 @@ export function buildEntry(ctx) {
   L.clues[south ? 'beaconSwitch' : 'northLatch'] = button;
   add(box(.068, .71, .06), steel, 1.57, .59, wallZ + .16);
   if (south) {
-    L.clues.safetyNotice = add(box(.94, .36, .035), sign('PAD CLOSED', 'PLATFORM DAMAGED', 'warning'), -1.78, 1.67, wallZ + .16);
+    L.clues.safetyNotice = add(box(.94, .36, .035), sign('PAD CLOSED', 'PLATFORM DAMAGED', 'warning'), -2.52, 1.67, wallZ + .16);
     L.clues.powerLog = add(box(.98, .36, .035), sign('08:14 · GEN ON', '08:14 · BEACON ON'), 2.43, 1.97, wallZ + .16);
   } else {
     const map = canvasTex(512, 320, (g) => {
@@ -190,8 +190,8 @@ export function buildEntry(ctx) {
       g.fillStyle = '#293f47'; g.font = 'bold 23px sans-serif';
       g.fillText('N1', 231, 67); g.fillText('S2', 434, 278);
     });
-    add(box(1.04, .69, .05), seal, -1.86, 1.64, wallZ + .16);
-    add(box(.98, .62, .025), new THREE.MeshBasicMaterial({ map }), -1.86, 1.64, wallZ + .2);
+    add(box(1.04, .69, .05), seal, -2.53, 1.64, wallZ + .16);
+    add(box(.98, .62, .025), new THREE.MeshBasicMaterial({ map }), -2.53, 1.64, wallZ + .2);
   }
 
   L.spots.scout = { pos: [-1.77, 0, -1.32], ry: .27 };
@@ -294,9 +294,9 @@ export function buildEntry(ctx) {
     eliHere: shot([1.32, 1.73, .36], [.87, 1.43, -1.37], 44),
     beacon: shot([1.62, 1.66, .05], [1.57, 1.15, -2.26], 52),
     latch: shot([2.31, 1.71, -.42], [1.62, 1.15, -2.26], 56),
-    safetyNotice: shot([-1.73, 1.80, -.13], [-1.77, 1.36, -2.36], 50),
+    safetyNotice: shot([-2.53, 1.80, -.1], [-2.52, 1.35, -2.36], 50),
     powerLog: shot([2.4, 2.15, -.10], [2.41, 1.65, -2.36], 52),
-    map: shot([-1.73, 1.87, -.22], [-1.83, 1.42, -2.36], 50),
+    map: shot([-2.53, 1.85, .01], [-2.53, 1.37, -2.36], 53),
   };
 }
 

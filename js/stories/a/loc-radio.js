@@ -191,7 +191,8 @@ export function buildRadio(ctx) {
   for (const y of [1.6, 1.52, 1.44]) add(box(0.005, 0.03, 0.3), toon('#2c3c48'), 0.29, y, 0, locker);
   C.locker = locker;
   let lockerMoved = false, hatchOpen = false;
-  let hatch, droppedBook, dropTime = null;
+  let hatch, droppedBook, dropStart = null, resolveDrop, dropTimer;
+  const bookLanding = new THREE.Vector3(leftX + .81, .02, -1.37);
   if (discovery) {
     const recess = toon('#14232e'), hatchMat = toon('#38505d'), fastener = toon('#d3a265');
     for (const z of [-1.99, -1.15]) add(box(.22, 2.08, .11), recess, leftX + .013, 1.05, z);
@@ -214,7 +215,7 @@ export function buildRadio(ctx) {
     for (const y of [.27, 1.77]) add(box(.102, .091, .173), fastener, .046, y, .10, hatch);
     droppedBook = new THREE.Group(); scene.add(droppedBook);
     const book = droppedBook;
-    book.position.set(leftX + .81, .02, -1.37); book.rotation.y = -.36;
+    book.position.copy(bookLanding); book.rotation.y = -.36;
     add(box(.20, .037, .28), toon('#714637'), 0, .018, 0, book);
     L.clues.fallenBook = add(box(.18, .017, .26), toon('#d7bb8a'), 0, .029, .008, book);
     add(box(.20, .011, .28), toon('#714637'), 0, .042, 0, book);
@@ -301,6 +302,14 @@ export function buildRadio(ctx) {
   // ------------------------------------------------ effects driven by the episode
   const state = { alarm: false, lights: 1, lightsGoal: 1, heat: 0, heatGoal: 0, shutter: 0.02, shutterGoal: 0.02, knob: 0, knobGoal: 0, stick: -0.6, stickGoal: -0.6 };
   const initial = { ...state };
+  function landBook() {
+    dropStart = null;
+    clearTimeout(dropTimer);
+    droppedBook.position.copy(bookLanding);
+    droppedBook.rotation.set(0, -.36, 0);
+    resolveDrop?.();
+    resolveDrop = undefined;
+  }
   L.fx = {
     // a replay starts from the same room: shutter up, heater off, radio dark
     reset: ({ warmedRoom = false } = {}) => {
@@ -309,7 +318,7 @@ export function buildRadio(ctx) {
         lockerMoved = hatchOpen = false;
         locker.position.z = -1.55;
         hatch.rotation.y = 0;
-        logbook.visible = true; droppedBook.visible = false; dropTime = null;
+        landBook(); logbook.visible = true; droppedBook.visible = false;
       }
       if (warmedRoom) {
         state.shutter = state.shutterGoal = 1;
@@ -324,8 +333,13 @@ export function buildRadio(ctx) {
     },
     'drop-logbook': () => {
       if (!discovery) return;
-      logbook.visible = false; droppedBook.visible = true; dropTime = 0;
+      logbook.visible = false; droppedBook.visible = true;
+      dropStart = performance.now();
       droppedBook.position.copy(logbook.position);
+      return new Promise(resolve => {
+        resolveDrop = resolve;
+        dropTimer = setTimeout(landBook, 680);
+      });
     },
     wrongPress: key => {
       if (key !== 'red') return;
@@ -366,16 +380,12 @@ export function buildRadio(ctx) {
     if (discovery) {
       locker.position.z += ((lockerMoved ? -.54 : -1.55) - locker.position.z) * k;
       hatch.rotation.y += ((hatchOpen ? 1.35 : 0) - hatch.rotation.y) * k;
-      if (dropTime !== null) {
-        dropTime = Math.min(.60, dropTime + dt);
-        const t = dropTime / .60;
-        droppedBook.position.set(
-          THREE.MathUtils.lerp(logbook.position.x, leftX + .81, t),
-          THREE.MathUtils.lerp(logbook.position.y, .02, t * t),
-          THREE.MathUtils.lerp(logbook.position.z, -1.37, t)
-        );
-        droppedBook.rotation.set(Math.sin(t * Math.PI) * .75, .15 - .51 * t, 0);
-        if (dropTime >= .60) dropTime = null;
+      if (dropStart !== null) {
+        const part = Math.min(1, (performance.now() - dropStart) / 600);
+        droppedBook.position.lerpVectors(logbook.position, bookLanding, part);
+        droppedBook.position.y = THREE.MathUtils.lerp(logbook.position.y, bookLanding.y, part * part);
+        droppedBook.rotation.set(Math.sin(part * Math.PI) * .75, .15 - .51 * part, 0);
+        if (part === 1) landBook();
       }
     }
   });
@@ -411,7 +421,9 @@ export function buildRadio(ctx) {
   };
   if (discovery) {
     L.shots.discovery = () => ({ pos: [-.74, 1.62, -.08], at: [-2.7, .74, -1.54], fov: 63, fixed: true });
-    L.shots.fallenBook = L.shots.discovery;
+    L.shots.fallenBook = () => ({
+      pos: [-1.39, 1.35, -.69], at: [leftX + .70, -.40, -1.46], fov: 63, fixed: true,
+    });
     L.shots.eliHere = () => ({ pos: [.78, 1.66, 2.23], at: [-.43, 1.39, 1.21], fov: 47, fixed: true });
   }
 }

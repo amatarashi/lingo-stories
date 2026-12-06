@@ -203,18 +203,27 @@ export function createStage(canvas) {
   // opens slightly with the speaking animation.
   const mouthPaint = new THREE.MeshBasicMaterial({ color: '#643934', side: THREE.DoubleSide });
   function makeMouth(root, headBone) {
-    let skin;
+    let skin, moustache;
     root.traverse(m => {
-      if (m.isSkinnedMesh && m.material.name === 'Skin' && /Head/i.test(m.parent?.name + ' ' + m.name)) skin = m;
+      if (!m.isSkinnedMesh || !/Head/i.test(m.parent?.name + ' ' + m.name)) return;
+      if (m.material.name === 'Skin') skin = m;
+      if (m.material.name === 'Moustache') moustache = m;
     });
     if (!skin || !headBone) return null;
-    skin.skeleton.update();
-    const bounds = new THREE.Box3();
     const point = new THREE.Vector3();
-    for (let i = 0; i < skin.geometry.attributes.position.count; i++) {
-      skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld);
-      bounds.expandByPoint(point);
+    function boundsOf(mesh) {
+      mesh.skeleton.update();
+      const bounds = new THREE.Box3();
+      const index = mesh.geometry.index;
+      const count = index?.count ?? mesh.geometry.attributes.position.count;
+      for (let i = 0; i < count; i++) {
+        mesh.getVertexPosition(index ? index.getX(i) : i, point).applyMatrix4(mesh.matrixWorld);
+        bounds.expandByPoint(point);
+      }
+      return bounds;
     }
+    const bounds = boundsOf(skin);
+    const facialHair = moustache && boundsOf(moustache);
     const size = bounds.getSize(new THREE.Vector3());
     if (size.x < .06 || size.y < .10 || size.y > .55) return null;
     const center = bounds.getCenter(new THREE.Vector3());
@@ -229,15 +238,19 @@ export function createStage(canvas) {
     const indices = [];
     // The exported head meshes include different amounts of neck. Choose
     // the lowest position that supports the full mouth on the face.
-    for (const fraction of [.24, .29, .33, .38, .42]) {
-      center.y = bounds.min.y + size.y * fraction;
+    const heights = facialHair
+      ? [-.008, -.005, -.002].map(offset => facialHair.min.y + offset)
+      : [.24, .29, .33, .38, .42].map(fraction => bounds.min.y + size.y * fraction);
+    if (facialHair) center.x = (facialHair.min.x + facialHair.max.x) * .5;
+    for (const height of heights) {
+      center.y = height;
       const origin = surface(0, 0);
       if (!origin) continue;
       const samples = [];
       for (let i = 0; i < 5; i++) {
         const t = i / 2 - 1, shape = Math.max(.18, 1 - t * t);
         for (const sign of [-1, 1]) {
-          const sample = surface(t * size.x * .135, sign * .0032 * shape);
+          const sample = surface(t * (facialHair ? (facialHair.max.x - facialHair.min.x) * .29 : size.x * .135), sign * .0032 * shape);
           if (sample) samples.push(sample.x - origin.x, sample.y - origin.y, sample.z - origin.z);
         }
       }
