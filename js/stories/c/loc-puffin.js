@@ -1,5 +1,6 @@
 // Fresh Start: The Puffin, Fiona's café on Harbour Street (bright autumn afternoon), and your little room upstairs.
 import { toon, toonMap, canvasTex, glow, MOBILE } from '../stage.js';
+import { buildHarbour } from './loc-harbour.js';
 
 const lighthouseX = 372;
 const basicM = (THREE, o = {}) => new THREE.MeshBasicMaterial({ toneMapped: false, ...o });
@@ -46,26 +47,22 @@ export function buildPuffin(ctx) {
   add(box(W + 0.2, H, 0.2), wallMat, 0, H / 2, D / 2 + 0.1);
   add(box(W + 0.4, 0.1, D + 0.4), toon('#f2ece0'), 0, H + 0.05, 0);
   for (let x = -3.5; x <= 3.5; x += 1.75) add(box(0.16, 0.16, D), toon('#8a6040'), x, H - 0.08, 0);
-  add(new THREE.PlaneGeometry(wx1 - wx0, wy1 - wy0), basic({ map: harbourTex(evening) }), (wx0 + wx1) / 2, (wy0 + wy1) / 2, backZ - 0.3);
-  if (evening) {
-    const lamp = glow('#fff2c0', 0.28, 0);
-    lamp.position.set(wx0 + (wx1 - wx0) * lighthouseX / 512, wy1 - (wy1 - wy0) * 0.389, backZ - 0.26);
-    scene.add(lamp);
-    let pulse = 0;
-    L.fx.lighthouse = () => { pulse = 2.8; };
-    L.fx.reset = () => { pulse = lamp.material.opacity = 0; };
-    L.anims.push(dt => {
-      pulse = Math.max(0, pulse - dt);
-      lamp.material.opacity = Math.min(1, pulse, (2.8 - pulse) * 2);
-    });
-  }
+  buildHarbour(ctx, evening);
   const frame = toon('#f2ece0');
   for (const y of [wy0, wy1]) add(box(wx1 - wx0 + 0.16, 0.1, 0.22), frame, (wx0 + wx1) / 2, y, backZ);
   for (let x = wx0; x <= wx1 + 0.01; x += (wx1 - wx0) / 3) add(box(0.07, wy1 - wy0, 0.16), frame, x, (wy0 + wy1) / 2, backZ);
   add(box(wx1 - wx0 + 0.2, 0.05, 0.3), frame, (wx0 + wx1) / 2, wy0 + 0.02, backZ + 0.12);
-  // window lettering, seen from inside (mirrored)
-  const letTex = canvasTex(512, 96, (g, w, h) => { g.translate(w, 0); g.scale(-1, 1); g.fillStyle = 'rgba(255,255,255,.9)'; g.font = 'italic bold 52px Georgia'; g.textAlign = 'center'; g.fillText('The Puffin', w / 2, 62); });
-  add(new THREE.PlaneGeometry(1.9, 0.36), basic({ map: letTex, transparent: true, depthWrite: false }), (wx0 + wx1) / 2, 2.05, backZ - 0.02);
+  // The café's sign is mounted above the window, facing the room.
+  const signX = (wx0 + wx1) / 2;
+  const signY = 2.64;
+  add(box(1.63, .28, .048), toon('#755341'), signX, signY, backZ + .049);
+  const signFace = canvasTex(512, 96, (g, w, h) => {
+    g.fillStyle = '#334943'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#b88e62'; g.lineWidth = 3; g.strokeRect(7, 7, w - 14, h - 14);
+    g.fillStyle = '#f6e1ba'; g.font = 'italic bold 60px Georgia';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('The Puffin', w / 2, 50);
+  });
+  add(new THREE.PlaneGeometry(1.54, .225), basic({ map: signFace }), signX, signY, backZ + .075);
 
   // ------------------------------------------------ counter with a cake stand, till, tea pots; shelves behind
   const CX = 2.4, CZ = -1.7;
@@ -124,7 +121,7 @@ export function buildPuffin(ctx) {
   L.shots = {
     establish: () => ({ pos: [-1.0, 1.9, 3.2], at: [0.6, 1.2, -2.0], portrait: { pos: [-0.2, 1.9, 3.4], at: [0.8, 1.0, -2.0], fov: 66 } }),
     wide: () => ({ pos: [-0.4, 1.9, 3.2], at: [0.8, 1.0, -1.6], portrait: { pos: [0.2, 2.0, 3.4], at: [0.9, 0.8, -1.6], fov: 70 } }),
-    window: () => ({ pos: [-1.6, 1.5, 0.4], at: [-2.0, 1.6, -5], fixed: true }),
+    window: () => ({ pos: [-1.95, 1.55, .28], at: [-2.17, 1.59, -10], fov: 57, fixed: true }),
     key: () => ({ pos: [2.0, 1.55, -0.9], at: [2.1, 1.05, -1.45], fixed: true, portrait: { pos: [2.0, 1.5, -0.6], at: [2.1, 0.7, -1.6], fixed: true } }),
     'over-kai': () => { const f = head('fiona'), k = head('kai'); return { pos: [f.x + 0.4, f.y + 0.15, f.z + 0.75], at: [k.x, k.y - 0.2, k.z] }; },
   };
