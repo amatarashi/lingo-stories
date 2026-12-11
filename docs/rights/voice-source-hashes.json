@@ -85,6 +85,13 @@
       "recordingsAdded": 39,
       "source": "Kokoro ONNX model and voice bundle listed above",
       "recordedWith": "Repository voice-jobs.mjs and Kokoro ONNX on CPU, encoded with FFmpeg"
+    },
+    {
+      "episodes": ["A-03", "A-05", "A-06", "B-01", "B-02", "B-04", "B-06", "C-02", "D-02", "D-03", "D-04"],
+      "scope": "Simpler A1 lines, level-specific word puzzles, and evidence instructions",
+      "recordingsAdded": 22,
+      "source": "Kokoro ONNX model and voice bundle listed above",
+      "recordedWith": "Repository voice-jobs.mjs and make_voices.py pipeline (Kokoro ONNX on CPU, FFmpeg MP3)"
     }
   ]
 }

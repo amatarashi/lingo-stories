@@ -336,6 +336,7 @@ export function buildRadio(ctx) {
       logbook.visible = false; droppedBook.visible = true;
       dropStart = performance.now();
       droppedBook.position.copy(logbook.position);
+      if (L.restoring) return landBook();
       return new Promise(resolve => {
         resolveDrop = resolve;
         dropTimer = setTimeout(landBook, 680);

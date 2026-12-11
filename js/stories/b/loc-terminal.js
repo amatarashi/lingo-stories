@@ -239,7 +239,7 @@ export function buildTerminal({ THREE, L, scene, statics, add, box, cyl, head, p
   });
   const animate = (object, paint, duration, smooth = true) => {
     moves.get(object)?.resolve();
-    if (still.matches || duration <= 0) { moves.delete(object); paint(1); return Promise.resolve(); }
+    if (L.restoring || still.matches || duration <= 0) { moves.delete(object); paint(1); return Promise.resolve(); }
     return new Promise(resolve => {
       moves.set(object, { paint, start: performance.now(), duration: duration * 1000, resolve, smooth });
     });

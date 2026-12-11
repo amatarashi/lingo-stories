@@ -10,7 +10,7 @@ const INT = [1, 3, 7, 14, 30, 60];
 
 const fresh = () => ({
   v: 1, t: 0, level: null, auto: true, placed: false, dayOffset: 0,
-  words: {}, savedWords: {}, stats: { lines: 0, clean: 0 }, hist: {}, eps: {},
+  words: {}, savedWords: {}, checkpoints: {}, translate: false, stats: { lines: 0, clean: 0 }, hist: {}, eps: {},
   streak: { days: 0, last: null, best: 0, freezeWeek: null, froze: null },
   stories: {}, voice: true, music: true, remind: true, seenIntro: false, seenTranslationTip: false,
 });
@@ -133,6 +133,7 @@ export const playedToday = () => S.streak.last === dayNum();
 export function finishEpisode(id, pct) {
   const prev = S.eps[id];
   S.eps[id] = { done: true, at: now(), day: dayNum(), pct, plays: (prev?.plays || 0) + 1 };
+  delete S.checkpoints[id];
   save();
 }
 

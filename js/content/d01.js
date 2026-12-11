@@ -10,7 +10,7 @@ export default {
   rel: ['kit', 'leo', 'ava', 'sienna'],
   clueOk: 'Взять ✓',
   teaser: { a1: 'What is Dana\'s proposal? Find out in Episode 2.', a2: 'What is Dana\'s proposal for you and Kit? Open Episode 2.', b1: 'What on earth is Dana proposing, and why does it involve Kit? Continue with Episode 2.' },
-  teaserRu: 'Что за предложение у Даны для тебя и Кита? Продолжай во втором эпизоде.',
+  teaserRu: { a1: "Что предложила Дана? Узнать в эпизоде 2.", a2: "Что предложила Дана тебе и Киту? Открой эпизод 2.", b1: "Что вообще предлагает Дана, и почему это касается Кита? Продолжи с эпизодом 2." },
 
   words: {
     flat: { ru: 'квартира (брит.; в США говорят apartment)', form: 'flat', cloze: { text: 'Ava and I share a small ___ in London.', ru: 'Мы с Эйвой снимаем маленькую квартиру в Лондоне.' } },
@@ -62,10 +62,10 @@ export default {
     { type: 'line', who: 'ava', shot: 'ava', anim: 'talk', mood: 'smile',
       text: { a1: 'Good morning! You are my new flatmate! I am Ava.', a2: 'Morning! So you\'re my new flatmate? I\'m Ava!', b1: 'Morning, roomie! You must be the new flatmate. I\'m Ava. Nice to finally meet you!' },
       ru: { a1: 'Доброе утро! Ты моя новая соседка! Я Эйва.', a2: 'Доброе утро! Значит, ты моя новая соседка? Я Эйва!', b1: 'Доброе утро, соседка! Ты, должно быть, новенькая. Я Эйва. Наконец-то познакомились!' } },
-    { type: 'choice', prompt: { a1: 'Say hello to Ava.', a2: 'How do you say hello?', b1: 'First impressions…' }, options: [
-      { text: { a1: 'Hi! I love your flat!', a2: 'Hey! I love your flat!', b1: 'Hey! Honestly, I love this flat already!' }, ru: 'Привет! Мне так нравится твоя квартира!', goto: 'a-warm', rel: { ava: 2 } },
-      { text: { a1: 'Hi. Nice to meet you.', a2: 'Hi. Nice to meet you.', b1: 'Hi, nice to meet you.' }, ru: 'Привет. Приятно познакомиться.', goto: 'a-ok', rel: { ava: 1 } },
-      { text: { a1: 'Is the bathroom free?', a2: 'Is the bathroom free?', b1: 'Sorry, is the bathroom free?' }, ru: 'Ванная свободна?', goto: 'a-cold', rel: { ava: -1 } },
+    { type: 'choice', prompt: { a1: 'Say hello to Ava.', a2: 'How do you say hello?', b1: 'First impressions…' }, promptRu: { a1: "Поздоровайся с Эйвой.", a2: "Как поздороваешься?", b1: "Первое впечатление…" }, options: [
+      { text: { a1: 'Hi! I love your flat!', a2: 'Hey! I love your flat!', b1: 'Hey! Honestly, I love this flat already!' }, ru: { a1: "Привет! Мне очень нравится твой апартамент!", a2: "Эй! Мне очень нравится твой апартамент!", b1: "Эй! Всё уже в порядке, мне очень нравится этот апартамент!" }, goto: 'a-warm', rel: { ava: 2 } },
+      { text: { a1: 'Hi. Nice to meet you.', a2: 'Hi. Nice to meet you.', b1: 'Hi, nice to meet you.' }, ru: { a1: "Привет. Пleased to meet you.", a2: "Привет. Пleased to meet you.", b1: "Привет, приятно познакомиться." }, goto: 'a-ok', rel: { ava: 1 } },
+      { text: { a1: 'Is the bathroom free?', a2: 'Is the bathroom free?', b1: 'Sorry, is the bathroom free?' }, ru: { a1: "Баня свободна?", a2: "Баня свободна?", b1: "Извини, баня свободна?" }, goto: 'a-cold', rel: { ava: -1 } },
     ] },
     { label: 'a-warm', type: 'line', who: 'ava', shot: 'ava', anim: 'yes', mood: 'smile',
       text: { a1: 'Thank you! I like you already!', a2: 'Aww, thanks! OK, I like you already.', b1: 'Aww, stop it! Right, I like you already.' },
@@ -94,8 +94,8 @@ export default {
       { from: 'ava', text: { a1: 'u got this 💅', a2: 'u got this 💅 text me after!!', b1: 'u got this bestie 💅 text me everything after!!' },
         ru: { a1: 'у тебя всё получится 💅 («u» = you)', a2: 'у тебя всё получится 💅 напиши потом!! («u» = you)', b1: 'всё получится, подруга 💅 потом расскажи всё!! («u» = you)' } },
       { reply: [
-        { text: { a1: 'Thanks! 😊', a2: 'Thank u!! 🥹', b1: 'Thank u, ur the best 🥹' }, ru: 'Спасибо!! Ты лучшая 🥹', rel: { ava: 1 } },
-        { text: { a1: 'What is ngl?', a2: 'What does "ngl" mean? 😅', b1: 'Wait, what\'s "ngl"? 😅' }, ru: 'Подожди, а что такое «ngl»? 😅', ask: 'ngl' },
+        { text: { a1: 'Thanks! 😊', a2: 'Thank u!! 🥹', b1: 'Thank u, ur the best 🥹' }, ru: { a1: "Спасибо! 😊", a2: "Спасибо!! 🥹", b1: "Спасибо, ты лучшая 🥹" }, rel: { ava: 1 } },
+        { text: { a1: 'What is ngl?', a2: 'What does "ngl" mean? 😅', b1: 'Wait, what\'s "ngl"? 😅' }, ru: { a1: "Что такое ngl?", a2: "Что означает «ngl»? 😅", b1: "Ой, что это за «ngl»? 😅" }, ask: 'ngl' },
       ] },
       { from: 'ava', text: { a1: 'Good luck! 🍀', a2: 'Good luck!! 🍀', b1: 'Now go be iconic 💅' },
         ru: { a1: 'Удачи! 🍀', a2: 'Удачи!! 🍀', b1: 'А теперь иди и покори всех 💅' },
@@ -116,10 +116,10 @@ export default {
     { type: 'line', who: 'sienna', shot: 'sienna', anim: 'fold', mood: 'smile',
       text: { a1: 'Oh, a new girl. Nice shoes. Very… cheap.', a2: 'Oh, a new girl. Cute shoes. Very… budget.', b1: 'Oh, fresh meat. Cute shoes. Very… high street.' },
       ru: { a1: 'О, новенькая. Милые туфли. Очень… дешёвые.', a2: 'О, новенькая. Милые туфли. Очень… бюджетные.', b1: 'О, новенькая. Милые туфли. Такие… из масс-маркета.' } },
-    { type: 'choice', prompt: { a1: 'Sienna is rude. What do you say?', a2: 'Sienna is being rude. Your answer?', b1: 'How do you handle Sienna?' }, options: [
-      { text: { a1: 'Thank you! I like your bag.', a2: 'Thanks! I like your bag too.', b1: 'Thanks! Love your bag, by the way.' }, ru: 'Спасибо! Мне тоже нравится твоя сумка.', goto: 's-nice', rel: { sienna: 1 } },
-      { text: { a1: 'Cheap, but comfortable.', a2: 'Cheap, but I can run in them.', b1: 'Budget, sure. But I can actually walk in them.' }, ru: 'Дешёвые, зато в них можно бегать.', goto: 's-sharp', rel: { sienna: -1 } },
-      { text: { a1: '(Say nothing.)', a2: '(Say nothing.)', b1: '(Ignore her.)' }, ru: '(Промолчать.)', goto: 's-quiet' },
+    { type: 'choice', prompt: { a1: 'Sienna is rude. What do you say?', a2: 'Sienna is being rude. Your answer?', b1: 'How do you handle Sienna?' }, promptRu: { a1: "Сиенна грубит. Что скажешь?", a2: "Сиенна грубит. Что ответишь?", b1: "Как поступишь с Сиенной?" }, options: [
+      { text: { a1: 'Thank you! I like your bag.', a2: 'Thanks! I like your bag too.', b1: 'Thanks! Love your bag, by the way.' }, ru: { a1: "Спасибо! Мне нравится твой сумка.", a2: "Спасибо! Мне тоже нравится твоя сумка.", b1: "Спасибо! Понравился твой рюкзак, кстати." }, goto: 's-nice', rel: { sienna: 1 } },
+      { text: { a1: 'Cheap, but comfortable.', a2: 'Cheap, but I can run in them.', b1: 'Budget, sure. But I can actually walk in them.' }, ru: { a1: "Дешево, но удобно.", a2: "Дешёво, но я могу в них бежать.", b1: "Бюджетный вариант, конечно. Но на самом деле я могу идти по ним." }, goto: 's-sharp', rel: { sienna: -1 } },
+      { text: { a1: '(Say nothing.)', a2: '(Say nothing.)', b1: '(Ignore her.)' }, ru: { a1: "(Молчи.)", a2: "(Молчи.)", b1: "(Пропусти её.)" }, goto: 's-quiet' },
     ] },
     { label: 's-nice', type: 'line', who: 'sienna', shot: 'sienna', anim: 'yes',
       text: { a1: 'Hm. Thanks. I am Sienna. I sing.', a2: 'Hm. Thanks, I guess. I\'m Sienna. I\'m a singer here.', b1: 'Hm. Well, thanks. I\'m Sienna. I\'m signed here as a solo artist.' },
@@ -158,10 +158,10 @@ export default {
     { type: 'line', who: 'narr', shot: 'kit-close',
       text: { a1: 'It is Kit Rowe. Grey eyes. And coffee on his T-shirt.', a2: 'It\'s Kit Rowe. Grey eyes, leather jacket… and a T-shirt full of coffee.', b1: 'Kit Rowe. Grey eyes, leather jacket and a T-shirt soaked in latte.' },
       ru: { a1: 'Это Кит Роу. Серые глаза. И кофе на его футболке.', a2: 'Это Кит Роу. Серые глаза, кожаная куртка… и футболка в кофе.', b1: 'Кит Роу. Серые глаза, кожаная куртка и футболка, насквозь пропитанная латте.' } },
-    { type: 'choice', prompt: { a1: 'Say sorry!', a2: 'Quick, say something!', b1: 'Say something. Anything.' }, options: [
-      { text: { a1: 'I am so sorry! Your shirt…', a2: 'Oh no, I\'m so sorry! Your shirt is [ruined|ruin]!', b1: 'Oh my God, I\'m so sorry. I\'ve totally [ruined|ruin] your shirt!' }, ru: 'О нет, мне так жаль! Твоя рубашка испорчена!', goto: 'k-sorry', rel: { kit: 1 } },
-      { text: { a1: 'Hey! Look where you go!', a2: 'Hey! Watch where you\'re going!', b1: 'Seriously? Watch where you\'re going!' }, ru: 'Эй! Смотри, куда идёшь!', goto: 'k-angry', rel: { kit: 1 }, flag: 'snappedKit' },
-      { text: { a1: 'Oh! Kit Rowe! Can I have a photo?', a2: 'Oh my God, Kit Rowe! Can I get a photo?', b1: 'Wait, Kit Rowe? Can I get a selfie?' }, ru: 'Боже, Кит Роу! Можно фото?', goto: 'k-fan', rel: { kit: -2 } },
+    { type: 'choice', prompt: { a1: 'Say sorry!', a2: 'Quick, say something!', b1: 'Say something. Anything.' }, promptRu: { a1: "Извинись!", a2: "Быстрее, скажи что-нибудь!", b1: "Скажи хоть что-нибудь." }, options: [
+      { text: { a1: 'I am so sorry! Your shirt…', a2: 'Oh no, I\'m so sorry! Your shirt is [ruined|ruin]!', b1: 'Oh my God, I\'m so sorry. I\'ve totally [ruined|ruin] your shirt!' }, ru: { a1: "Ой, извини! Твой рубашка...", a2: "О нет, извини! Твоя рубашка испорчена!", b1: "Ох мой Бог, я так извиняюсь! Я полностью испортила твою рубашку!" }, goto: 'k-sorry', rel: { kit: 1 } },
+      { text: { a1: 'Hey! Look where you go!', a2: 'Hey! Watch where you\'re going!', b1: 'Seriously? Watch where you\'re going!' }, ru: { a1: "Эй! Смотри, куда ты идёшь!", a2: "Эй! Внимательнее, куда ты идёшь!", b1: "Серьёзно? Внимательнее, куда ты идёшь!" }, goto: 'k-angry', rel: { kit: 1 }, flag: 'snappedKit' },
+      { text: { a1: 'Oh! Kit Rowe! Can I have a photo?', a2: 'Oh my God, Kit Rowe! Can I get a photo?', b1: 'Wait, Kit Rowe? Can I get a selfie?' }, ru: { a1: "О! Кит Роу! Могу ли я с тобой фото?", a2: "О мой Бог, Кит Роу! Можно мне фотографию?", b1: "Подожди, Кит Роу? Можно мне самую фотку?" }, goto: 'k-fan', rel: { kit: -2 } },
     ] },
     { label: 'k-sorry', type: 'line', who: 'kit', shot: 'kit', anim: 'fold',
       text: { a1: 'Brilliant. Just brilliant.', a2: '[Brilliant]. Just [brilliant].', b1: 'Oh, [brilliant]. Just [brilliant].' },
@@ -173,10 +173,10 @@ export default {
       text: { a1: 'A photo? Now? Brilliant. Just brilliant.', a2: 'A photo. Right now. [Brilliant]. Just [brilliant].', b1: 'A selfie. Right now. [Brilliant]. Just [brilliant].' },
       ru: { a1: 'Фото? Сейчас? Блестяще. Просто блестяще.', a2: 'Фото. Прямо сейчас. Блестяще. Просто блестяще.', b1: 'Селфи. Прямо сейчас. Блестяще. Просто блестяще.' } },
     // read the subtext: what did he mean?
-    { label: 'k-sub', type: 'choice', prompt: { a1: 'Kit says "Brilliant". What does he mean?', a2: '"Brilliant." What does Kit really mean?', b1: '"Brilliant." Read between the lines: what does he mean?' }, options: [
-      { text: { a1: 'He is happy. It is OK.', a2: 'He\'s happy. It\'s fine.', b1: 'He\'s fine with it. No harm done.' }, ru: 'Он рад, всё в порядке.', goto: 'sub-no' },
-      { text: { a1: 'He is angry. It is sarcasm.', a2: 'He\'s annoyed. It\'s sarcasm.', b1: 'He\'s furious. Pure sarcasm.' }, ru: 'Он злится. Это сарказм.', goto: 'sub-yes', rel: { kit: 1 } },
-      { text: { a1: 'He likes my coffee.', a2: 'He likes the coffee.', b1: 'He\'s complimenting the coffee.' }, ru: 'Ему понравился кофе.', goto: 'sub-no' },
+    { label: 'k-sub', type: 'choice', prompt: { a1: 'Kit says "Brilliant". What does he mean?', a2: '"Brilliant." What does Kit really mean?', b1: '"Brilliant." Read between the lines: what does he mean?' }, promptRu: { a1: "Кит говорит: «Блестяще». Что он имеет в виду?", a2: "«Блестяще». Что Кит на самом деле имеет в виду?", b1: "«Блестяще». Прочитай между строк. Что он имеет в виду?" }, options: [
+      { text: { a1: 'He is happy. It is OK.', a2: 'He\'s happy. It\'s fine.', b1: 'He\'s fine with it. No harm done.' }, ru: { a1: "Он рад. Всё в порядке.", a2: "Он рад. Всё ок.", b1: "Он с этим согласен. Ничего не случилось." }, goto: 'sub-no' },
+      { text: { a1: 'He is angry. It is sarcasm.', a2: 'He\'s annoyed. It\'s sarcasm.', b1: 'He\'s furious. Pure sarcasm.' }, ru: { a1: "Он злится. Это ирония.", a2: "Он раздражён. Это ирония.", b1: "Он в гневе. Пусть будет чистая ирония." }, goto: 'sub-yes', rel: { kit: 1 } },
+      { text: { a1: 'He likes my coffee.', a2: 'He likes the coffee.', b1: 'He\'s complimenting the coffee.' }, ru: { a1: "Ему нравится мой кофе.", a2: "Ему нравится кофе.", b1: "Он хвалит кофе." }, goto: 'sub-no' },
     ] },
     { label: 'sub-yes', type: 'line', who: 'narr', shot: 'kit-close',
       text: { a1: 'Yes. In Britain, "brilliant" can mean "terrible". It is sarcasm.', a2: 'Exactly. The British often say "[brilliant]" when something is terrible. It\'s sarcasm.', b1: 'Spot on. In British English, "[brilliant]" in that tone means the exact opposite. Classic sarcasm.' },
@@ -206,9 +206,9 @@ export default {
       text: { a1: 'So, how is your first day?', a2: 'So, how\'s your first day going?', b1: 'So, how\'s day one treating you?' },
       ru: { a1: 'Ну, как твой первый день?', a2: 'Ну, как проходит твой первый день?', b1: 'Ну, как тебе первый день?' } },
     // false friend: bored / boring
-    { type: 'choice', prompt: { a1: 'You want to say: "There is not much to do. I want work!"', a2: 'You want to say: "I have nothing to do yet." Choose carefully!', b1: 'You mean: "Nothing to do yet. I need a job!" Careful…' }, options: [
-      { text: { a1: 'I am so boring here!', a2: 'Honestly? I\'m so boring here.', b1: 'Honestly? I\'m so boring here.' }, ru: '«Я тут такая скучная»', goto: 'f-boring' },
-      { text: { a1: 'I am so bored here!', a2: 'Honestly? I\'m so bored here.', b1: 'Honestly? I\'m so bored here.' }, ru: '«Мне тут так скучно»', goto: 'f-bored', rel: { leo: 1 } },
+    { type: 'choice', prompt: { a1: 'You want to say: "There is not much to do. I want work!"', a2: 'You want to say: "I have nothing to do yet." Choose carefully!', b1: 'You mean: "Nothing to do yet. I need a job!" Careful…' }, promptRu: { a1: "Ты хочешь сказать: «Дел мало. Хочу поработать!»", a2: "Ты хочешь сказать: «Мне пока нечего делать». Выбирай внимательно!", b1: "Ты имеешь в виду: «Пока дел нет. Мне нужно задание!» Осторожно…" }, options: [
+      { text: { a1: 'I am so boring here!', a2: 'Honestly? I\'m so boring here.', b1: 'Honestly? I\'m so boring here.' }, ru: { a1: "Я здесь так скучно!", a2: "Честно? Я здесь так скучно!", b1: "Честно? Я здесь так скучно!" }, goto: 'f-boring' },
+      { text: { a1: 'I am so bored here!', a2: 'Honestly? I\'m so bored here.', b1: 'Honestly? I\'m so bored here.' }, ru: { a1: "Я здесь так уставла!", a2: "Честно? Я здесь так уставла!", b1: "Честно? Я здесь так уставла!" }, goto: 'f-bored', rel: { leo: 1 } },
     ] },
     { label: 'f-boring', type: 'line', who: 'leo', shot: 'leo', anim: 'yes', mood: 'smile',
       text: { a1: 'Ha! You are boring? No! You mean "bored". "Boring" is a person or thing. "Bored" is how you feel.', a2: 'Ha! You\'re not boring! You mean "[bored]". Boring is what you are; bored is how you feel.', b1: 'Ha! Trust me, you\'re not boring. You mean "[bored]". Boring is a quality; bored is a feeling.' },
@@ -219,9 +219,9 @@ export default {
     { label: 'f-leo', type: 'line', who: 'leo', shot: 'leo', anim: 'talk', mood: 'smile',
       text: { a1: 'Come to the concert tonight. You can help me.', a2: 'Come to the gig tonight. You can help me with the sound.', b1: 'Come to the gig tonight. You can help me on the desk.' },
       ru: { a1: 'Приходи сегодня на концерт. Поможешь мне.', a2: 'Приходи сегодня на концерт. Поможешь мне со звуком.', b1: 'Приходи сегодня на концерт. Поможешь мне за пультом.' } },
-    { type: 'choice', prompt: { a1: 'Answer Leo.', a2: 'Answer Leo.', b1: 'Your answer?' }, options: [
-      { text: { a1: 'Yes! Thank you, Leo!', a2: 'I\'d love to! Thanks, Leo.', b1: 'I\'d love that. Thanks for saving my day, Leo.' }, ru: 'С удовольствием! Спасибо, Лео. Ты спас мой день.', rel: { leo: 2 } },
-      { text: { a1: 'OK. I can come.', a2: 'OK, I can come.', b1: 'Sure, why not.' }, ru: 'Ладно, могу прийти.', rel: { leo: 1 } },
+    { type: 'choice', prompt: { a1: 'Answer Leo.', a2: 'Answer Leo.', b1: 'Your answer?' }, promptRu: { a1: "Ответь Лео.", a2: "Ответь Лео.", b1: "Что ответишь?" }, options: [
+      { text: { a1: 'Yes! Thank you, Leo!', a2: 'I\'d love to! Thanks, Leo.', b1: 'I\'d love that. Thanks for saving my day, Leo.' }, ru: { a1: "Да! Спасибо, Лео!", a2: "Хочу бы! Спасибо, Лео.", b1: "Я очень хочу. Спасибо, что спас ты мой день, Лео." }, rel: { leo: 2 } },
+      { text: { a1: 'OK. I can come.', a2: 'OK, I can come.', b1: 'Sure, why not.' }, ru: { a1: "Окей. Я могу прийти.", a2: "Окей, я могу прийти.", b1: "Конечно, почему нет." }, rel: { leo: 1 } },
     ] },
 
     // ------------------------------------------------ evening: the paparazzi
@@ -237,10 +237,10 @@ export default {
     { type: 'line', who: 'kit', shot: 'kit-close', anim: 'talk',
       text: { a1: 'Come on. Give me your hand. Quick!', a2: 'Come on. Take my hand, quick!', b1: 'Don\'t stand there. Take my hand, now!' },
       ru: { a1: 'Пойдём. Дай руку. Быстро!', a2: 'Пошли. Скорее возьми меня за руку!', b1: 'Не стой. Сейчас же возьми меня за руку!' } },
-    { type: 'choice', prompt: { a1: 'Kit holds out his hand. What do you do?', a2: 'Kit holds out his hand. What do you do?', b1: 'His hand is right there. Your move.' }, options: [
-      { text: { a1: '(Take his hand.)', a2: '(Take his hand and walk with him.)', b1: '(Take his hand. Keep your head down.)' }, ru: '(Взять его за руку и идти рядом.)', goto: 'h-take', rel: { kit: 2 }, flag: 'tookHand' },
-      { text: { a1: 'No! I don\'t know you!', a2: 'No way. I don\'t even know you!', b1: 'Absolutely not. I don\'t even know you!' }, ru: 'Ни за что. Я тебя даже не знаю!', goto: 'h-no', rel: { kit: -1 } },
-      { text: { a1: 'Only if you say sorry for "brilliant".', a2: 'Only if you say sorry about "brilliant".', b1: 'Fine, but you owe me an apology for "brilliant".' }, ru: 'Только если извинишься за «brilliant».', goto: 'h-joke', rel: { kit: 2 } },
+    { type: 'choice', prompt: { a1: 'Kit holds out his hand. What do you do?', a2: 'Kit holds out his hand. What do you do?', b1: 'His hand is right there. Your move.' }, promptRu: { a1: "Кит протягивает руку. Что сделаешь?", a2: "Кит протягивает руку. Что сделаешь?", b1: "Он уже протянул руку. Твой ход." }, options: [
+      { text: { a1: '(Take his hand.)', a2: '(Take his hand and walk with him.)', b1: '(Take his hand. Keep your head down.)' }, ru: { a1: "(Положи руку ему.)", a2: "(Положи руку и пройди рядом с ним.)", b1: "(Положи руку. Смотри вниз.)" }, goto: 'h-take', rel: { kit: 2 }, flag: 'tookHand' },
+      { text: { a1: 'No! I don\'t know you!', a2: 'No way. I don\'t even know you!', b1: 'Absolutely not. I don\'t even know you!' }, ru: { a1: "Нет! Я не знаю тебя!", a2: "Никаких шансов. Я даже не знаю тебя!", b1: "Конечно нет. Я вообще не знаю тебя!" }, goto: 'h-no', rel: { kit: -1 } },
+      { text: { a1: 'Only if you say sorry for "brilliant".', a2: 'Only if you say sorry about "brilliant".', b1: 'Fine, but you owe me an apology for "brilliant".' }, ru: { a1: "Только если скажешь извинения за «отлично».", a2: "Только если скажешь извинения о «отлично».", b1: "Ладно. Но тебе ещё нужно извиниться за «блестяще»." }, goto: 'h-joke', rel: { kit: 2 } },
     ] },
     { label: 'h-take', type: 'line', who: 'narr', shot: 'kit-close',
       text: { a1: 'His hand is warm. You walk fast. Your heart is fast too.', a2: 'His hand is warm. You walk fast, and your heart beats even faster.', b1: 'His hand is surprisingly warm. You walk fast, and your heart beats even faster.' },
@@ -264,28 +264,28 @@ export default {
     { type: 'line', who: 'ava', shot: 'ava', anim: 'talk', mood: 'smile',
       text: { a1: 'Everybody is talking about it. You are [trending]!', a2: 'Everybody\'s talking about it. You\'re literally [trending]!', b1: 'The whole internet\'s losing it. You\'re literally [trending], babe!' },
       ru: { a1: 'Все это обсуждают. Ты в трендах!', a2: 'Все это обсуждают. Ты буквально в трендах!', b1: 'Весь интернет сходит с ума. Ты буквально в трендах, детка!' } },
-    { type: 'choice', prompt: { a1: 'What do you say to Ava?', a2: 'What do you tell Ava?', b1: 'Ava\'s waiting for the full story…' }, options: [
-      { text: { a1: 'It is a long story. Tea?', a2: 'It\'s a long story. Tea?', b1: 'Long story. Put the kettle on?' }, ru: 'Это долгая история. Чаю?', rel: { ava: 1 } },
-      { text: { a1: 'It is nothing. I am tired.', a2: 'It\'s nothing. I\'m tired.', b1: 'It\'s nothing, honestly. I\'m shattered.' }, ru: 'Это ерунда. Я устала.' },
+    { type: 'choice', prompt: { a1: 'What do you say to Ava?', a2: 'What do you tell Ava?', b1: 'Ava\'s waiting for the full story…' }, promptRu: { a1: "Что скажешь Эйве?", a2: "Что расскажешь Эйве?", b1: "Эйва ждёт подробностей…" }, options: [
+      { text: { a1: 'It is a long story. Tea?', a2: 'It\'s a long story. Tea?', b1: 'Long story. Put the kettle on?' }, ru: { a1: "Это длинная история. Чай?", a2: "Это длинная история. Чай?", b1: "Длинная история. Включить кипятильник?" }, rel: { ava: 1 } },
+      { text: { a1: 'It is nothing. I am tired.', a2: 'It\'s nothing. I\'m tired.', b1: 'It\'s nothing, honestly. I\'m shattered.' }, ru: { a1: "Ничего. Я устал.", a2: "Ничего. У меня нет сил.", b1: "Ничего, честно говоря. Я в шоке." } },
     ] },
 
     // ------------------------------------------------ your diary: three gaps
     { type: 'line', who: 'narr', shot: 'diary',
       text: { a1: 'Later. You write in your diary.', a2: 'Later, in bed, you open your diary.', b1: 'Later, curled up in bed, you open your diary.' },
       ru: { a1: 'Позже. Ты пишешь в дневник.', a2: 'Позже, в кровати, ты открываешь дневник.', b1: 'Позже, свернувшись в кровати, ты открываешь дневник.' } },
-    { type: 'choice', prompt: { a1: 'Day 1. I was so ___ this morning.', a2: 'Day 1. This morning I was so ___ .', b1: 'Day 1. I was ridiculously ___ this morning.' }, options: [
+    { type: 'choice', prompt: { a1: 'Day 1. I was so ___ this morning.', a2: 'Day 1. This morning I was so ___ .', b1: 'Day 1. I was ridiculously ___ this morning.' }, promptRu: { a1: "Первый день. Сегодня утром я была такой ___.", a2: "Первый день. Сегодня утром я была такой ___.", b1: "Первый день. Утром я была до смешного ___." }, options: [
       { text: 'nervous', ru: 'волновалась', goto: 'd1-ok' },
       { text: 'trending', ru: 'в трендах', goto: 'd1-no' },
       { text: 'brilliant', ru: 'блестящая', goto: 'd1-no' },
     ] },
     { label: 'd1-no', type: 'line', who: 'narr', shot: 'diary', text: 'Hmm. Not this one. "I was so [nervous]."', ru: 'Хм, не то. «Я так волновалась»: nervous.' },
-    { label: 'd1-ok', type: 'choice', prompt: { a1: 'I spilled coffee on Kit. His shirt is ___ .', a2: 'I spilled coffee on Kit Rowe. His shirt is ___ .', b1: 'I spilled four coffees on Kit Rowe. His shirt is ___ .' }, options: [
+    { label: 'd1-ok', type: 'choice', prompt: { a1: 'I spilled coffee on Kit. His shirt is ___ .', a2: 'I spilled coffee on Kit Rowe. His shirt is ___ .', b1: 'I spilled four coffees on Kit Rowe. His shirt is ___ .' }, promptRu: { a1: "Я пролила кофе на Кита. Его рубашка ___.", a2: "Я пролила кофе на Кита Роу. Его рубашка ___.", b1: "Я пролила четыре стаканчика кофе на Кита Роу. Его рубашка ___." }, options: [
       { text: 'bored', ru: 'скучает', goto: 'd2-no' },
       { text: 'ruined', ru: 'испорчена', goto: 'd2-ok' },
       { text: 'proposal', ru: 'предложение', goto: 'd2-no' },
     ] },
     { label: 'd2-no', type: 'line', who: 'narr', shot: 'diary', text: 'Not quite. "His shirt is [ruined|ruin]."', ru: 'Не совсем. «Его рубашка испорчена»: ruined.' },
-    { label: 'd2-ok', type: 'choice', prompt: { a1: 'And now I am ___ on the internet!', a2: 'And now I\'m ___ online!', b1: 'And now, apparently, I\'m ___ .' }, options: [
+    { label: 'd2-ok', type: 'choice', prompt: { a1: 'And now I am ___ on the internet!', a2: 'And now I\'m ___ online!', b1: 'And now, apparently, I\'m ___ .' }, promptRu: { a1: "И теперь я ___ в интернете!", a2: "И теперь я ___ в сети!", b1: "И теперь я, похоже, ___." }, options: [
       { text: 'trending', ru: 'в трендах', goto: 'd3-ok' },
       { text: 'nervous', ru: 'волнуюсь', goto: 'd3-no' },
       { text: 'intern', ru: 'стажёр', goto: 'd3-no' },
@@ -298,8 +298,8 @@ export default {
       { from: 'dana', text: { a1: 'Tomorrow, 9 am. My office. I have a [proposal] for you and Kit.', a2: 'Tomorrow, 9 am, my office. I have a [proposal] for you two.', b1: 'My office, 9 am sharp. I have a [proposal] for you two.' },
         ru: { a1: 'Завтра, 9 утра. Мой кабинет. У меня есть предложение для тебя и Кита.', a2: 'Завтра в 9 утра, мой кабинет. У меня есть предложение для вас двоих.', b1: 'Мой кабинет, ровно в 9. У меня есть предложение для вас двоих.' } },
       { reply: [
-        { text: { a1: 'OK. I will be there.', a2: 'OK. I\'ll be there.', b1: 'I\'ll be there.' }, ru: 'Хорошо. Я буду.' },
-        { text: { a1: 'What proposal??', a2: 'What kind of proposal??', b1: 'Wait, what proposal?' }, ru: 'Какое ещё предложение??' },
+        { text: { a1: 'OK. I will be there.', a2: 'OK. I\'ll be there.', b1: 'I\'ll be there.' }, ru: { a1: "Окей. Я буду там.", a2: "Окей. Я буду там.", b1: "Я буду там." } },
+        { text: { a1: 'What proposal??', a2: 'What kind of proposal??', b1: 'Wait, what proposal?' }, ru: { a1: "Какое предложение??", a2: "Какого рода предложение??", b1: "Подожди, какое предложение?" } },
       ] },
       { from: 'dana', text: { a1: 'Don\'t be late.', a2: 'Don\'t be late.', b1: 'Don\'t be late.' }, ru: { a1: 'Не опаздывай.', a2: 'Не опаздывай.', b1: 'Не опаздывай.' } },
     ] },

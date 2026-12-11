@@ -9,7 +9,7 @@ export default {
   rel: ['fiona', 'kai'],
   clueOk: 'Взять ✓',
   teaser: { a1: 'Who is Sam? Why is he sorry? Find out in Chapter 2.', a2: 'Who was Sam, and why is he sorry? Open Chapter 2.', b1: 'What is Sam sorry for, and why won\'t Fiona talk about him? Continue with Chapter 2.' },
-  teaserRu: 'Кто такой Сэм и за что он извиняется? Продолжай во второй главе.',
+  teaserRu: { a1: "Кто такой Сэм? Почему он извиняется? Узнайте во второй главе.", a2: "Кто был Сэм и почему он извиняется? Откройте главу 2.", b1: "За что именно извиняется Сэм, и почему Фиона не хочет говорить о нём? Продолжайте в главе 2." },
 
   words: {
     platform: { ru: 'платформа', form: 'platform', cloze: { text: 'The train is at ___ two.', ru: 'Поезд на второй платформе.' } },
@@ -54,8 +54,8 @@ export default {
       { from: 'fiona', text: { a1: 'I am on the [platform]. Look for my red [scarf] 🧣', a2: 'I\'ll wait on the [platform]. Look for the red [scarf] 🧣', b1: 'I\'ll be waiting on the [platform]. Look for the woman in the red [scarf] 🧣' },
         ru: { a1: 'Я на платформе. Ищи мой красный шарф 🧣', a2: 'Я буду ждать на платформе. Ищи красный шарф 🧣', b1: 'Буду ждать на платформе. Ищи женщину в красном шарфе 🧣' } },
       { reply: [
-        { text: { a1: 'OK! See you soon!', a2: 'OK! See you soon!', b1: 'Perfect, see you soon!' }, ru: 'Хорошо! Скоро увидимся!' },
-        { text: { a1: 'Thank you! You are very kind 😊', a2: 'Thank you so much! You\'re very kind 😊', b1: 'Thanks a million. That\'s really kind of you 😊' }, ru: 'Спасибо! Вы очень добры 😊', rel: { fiona: 1 } },
+        { text: { a1: 'OK! See you soon!', a2: 'OK! See you soon!', b1: 'Perfect, see you soon!' }, ru: { a1: "Отлично! Увидимся скоро!", a2: "Отлично! Увидимся скоро!", b1: "Идеально! Увидимся скоро!" } },
+        { text: { a1: 'Thank you! You are very kind 😊', a2: 'Thank you so much! You\'re very kind 😊', b1: 'Thanks a million. That\'s really kind of you 😊' }, ru: { a1: "Спасибо! Вы очень добры 😊", a2: "Огромное спасибо! Вы действительно милы 😊", b1: "Благодарю вас на миллион. Это от вас так мило 😊" }, rel: { fiona: 1 } },
       ] },
       { from: 'fiona', text: { a1: 'See you! 👋', a2: 'See you in a bit! 👋', b1: 'See you in a wee while! 👋' }, ru: { a1: 'Увидимся! 👋', a2: 'Скоро увидимся! 👋', b1: 'Скоро увидимся! 👋' } },
     ] },
@@ -81,10 +81,10 @@ export default {
       text: { a1: 'There you are! [Welcome] to Kinloch!', a2: 'There you are! [Welcome] to Kinloch, pet!', b1: 'Och, there you are! [Welcome] to Kinloch, pet!' },
       ru: { a1: 'Вот и ты! Добро пожаловать в Кинлох!', a2: 'Вот и ты! Добро пожаловать в Кинлох, дорогая(ой)!', b1: 'Ох, вот и ты! Добро пожаловать в Кинлох, дорогая(ой)!' } },
 
-    { type: 'choice', prompt: { a1: 'How do you say hello?', a2: 'How do you say hello?', b1: 'First impressions…' }, options: [
-      { text: { a1: 'Hello! Nice to meet you.', a2: 'Hello! It\'s so nice to meet you.', b1: 'Hello! It\'s lovely to finally meet you.' }, ru: 'Здравствуйте! Очень приятно познакомиться.', goto: 'f-polite', rel: { fiona: 1 } },
-      { text: { a1: 'Hi, Fiona! I am so happy!', a2: 'Hi, Fiona! I\'m so happy to be here!', b1: 'Fiona! Hi! I can\'t believe I\'m actually here!' }, ru: 'Привет, Фиона! Я так рада(рад) быть здесь!', goto: 'f-friendly', rel: { fiona: 1 } },
-      { text: { a1: 'Hi. I am very tired.', a2: 'Hi. I\'m really tired.', b1: 'Hi. Long day. Can we just go?' }, ru: 'Привет. Я очень устал(а).', goto: 'f-cold', rel: { fiona: -1 } },
+    { type: 'choice', prompt: { a1: 'How do you say hello?', a2: 'How do you say hello?', b1: 'First impressions…' }, promptRu: { a1: "Как поздороваешься?", a2: "Как поздороваешься?", b1: "Первое впечатление…" }, options: [
+      { text: { a1: 'Hello! Nice to meet you.', a2: 'Hello! It\'s so nice to meet you.', b1: 'Hello! It\'s lovely to finally meet you.' }, ru: { a1: "Привет! Рад познакомиться!", a2: "Привет! Очень приятно с вами познакомиться!", b1: "Привет! Очень приятно наконец-то вас встретить!" }, goto: 'f-polite', rel: { fiona: 1 } },
+      { text: { a1: 'Hi, Fiona! I am so happy!', a2: 'Hi, Fiona! I\'m so happy to be here!', b1: 'Fiona! Hi! I can\'t believe I\'m actually here!' }, ru: { a1: "Привет, Фиона! Я так рада!", a2: "Привет, Фиона! Я очень счастлива быть здесь!", b1: "Фиона! Привет! Не могу поверить, что я на самом деле здесь!" }, goto: 'f-friendly', rel: { fiona: 1 } },
+      { text: { a1: 'Hi. I am very tired.', a2: 'Hi. I\'m really tired.', b1: 'Hi. Long day. Can we just go?' }, ru: { a1: "Привет. Меня так устала!", a2: "Привет. Я реально устаю!", b1: "Привет. Долгий день. Мы можем просто идти?" }, goto: 'f-cold', rel: { fiona: -1 } },
     ] },
     { label: 'f-polite', type: 'line', who: 'fiona', shot: 'fiona', anim: 'yes', mood: 'smile',
       text: { a1: 'Oh, you are polite! Please, call me Fiona.', a2: 'Oh, so polite! Please, just call me Fiona.', b1: 'Oh, aren\'t you polite! Just call me Fiona, please. No need for "Mrs".' },
@@ -98,17 +98,17 @@ export default {
     { label: 'f-ask', type: 'line', who: 'fiona', shot: 'fiona', anim: 'talk',
       text: { a1: 'So, where are you from?', a2: 'So, where are you from?', b1: 'So, where have you come all this way from?' },
       ru: { a1: 'Итак, откуда ты?', a2: 'Итак, откуда ты?', b1: 'Итак, откуда ты приехал(а) в такую даль?' } },
-    { type: 'choice', prompt: { a1: 'Answer Fiona.', a2: 'Answer Fiona.', b1: 'Tell her.' }, options: [
-      { text: { a1: 'I am from Russia.', a2: 'I\'m from Russia.', b1: 'From Russia. It\'s a long way from here!' }, ru: 'Я из России.' },
-      { text: { a1: 'I am from Kazakhstan.', a2: 'I\'m from Kazakhstan.', b1: 'Kazakhstan. Even further than you think!' }, ru: 'Я из Казахстана.' },
-      { text: { a1: 'From a big city. Very far!', a2: 'From a big city, very far away.', b1: 'Somewhere big, loud and very far away.' }, ru: 'Из большого города. Очень далеко!' },
+    { type: 'choice', prompt: { a1: 'Answer Fiona.', a2: 'Answer Fiona.', b1: 'Tell her.' }, promptRu: { a1: "Ответь Фионе.", a2: "Ответь Фионе.", b1: "Скажи ей." }, options: [
+      { text: { a1: 'I am from Russia.', a2: 'I\'m from Russia.', b1: 'From Russia. It\'s a long way from here!' }, ru: { a1: "Я из России.", a2: "Я из России.", b1: "Из России. Очень далеко отсюда!" } },
+      { text: { a1: 'I am from Kazakhstan.', a2: 'I\'m from Kazakhstan.', b1: 'Kazakhstan. Even further than you think!' }, ru: { a1: "Я из Казахстана.", a2: "Я из Казахстана.", b1: "Казахстан. Даже дальше, чем ты думаешь!" } },
+      { text: { a1: 'From a big city. Very far!', a2: 'From a big city, very far away.', b1: 'Somewhere big, loud and very far away.' }, ru: { a1: "Из большой города. Очень далеко!", a2: "Из большого города, очень далеко.", b1: "Где-то большое, громко и очень далеко." } },
     ] },
     { type: 'line', who: 'fiona', shot: 'fiona', anim: 'yes',
       text: { a1: 'Wow, very far! And what do you study?', a2: 'Goodness, that\'s far! And what are you going to study?', b1: 'Goodness, that\'s a trek! And what are you studying at the college?' },
       ru: { a1: 'Ого, очень далеко! А что ты изучаешь?', a2: 'Батюшки, далеко! А что ты будешь изучать?', b1: 'Батюшки, вот это путь! А что ты будешь изучать в колледже?' } },
-    { type: 'choice', prompt: { a1: 'What do you study?', a2: 'What are you going to study?', b1: 'Your course?' }, options: [
-      { text: { a1: 'English and art.', a2: 'English and art.', b1: 'English and art. A strange mix, I know.' }, ru: 'Английский и искусство.' },
-      { text: { a1: 'Biology. I love the sea!', a2: 'Marine biology. I love the sea!', b1: 'Marine biology. Hence the sea.' }, ru: 'Морскую биологию. Я люблю море!' },
+    { type: 'choice', prompt: { a1: 'What do you study?', a2: 'What are you going to study?', b1: 'Your course?' }, promptRu: { a1: "Что ты изучаешь?", a2: "Что ты собираешься изучать?", b1: "На каком ты курсе?" }, options: [
+      { text: { a1: 'English and art.', a2: 'English and art.', b1: 'English and art. A strange mix, I know.' }, ru: { a1: "Английский язык и искусство.", a2: "Английский язык и искусство.", b1: "Английский язык и искусство. Смешной набор, я знаю." } },
+      { text: { a1: 'Biology. I love the sea!', a2: 'Marine biology. I love the sea!', b1: 'Marine biology. Hence the sea.' }, ru: { a1: "Биология. Я люблю море!", a2: "Морская биология. Я люблю море!", b1: "Морская биология. Вот откуда море." } },
     ] },
     { type: 'line', who: 'fiona', shot: 'fiona', anim: 'talk', mood: 'smile',
       text: { a1: 'Lovely! Come. My café is near. Your [room] is upstairs.', a2: 'Lovely! Come on, my café\'s just round the corner. Your [room]\'s upstairs.', b1: 'Lovely! Come on then. The café\'s just round the corner, and your [room]\'s right upstairs.' },
@@ -124,10 +124,10 @@ export default {
     { type: 'line', who: 'kai', shot: 'kai', anim: 'yes',
       text: { a1: 'I play the guitar. Sometimes at night. Sorry!', a2: 'Warning: I play the guitar. Sometimes at night. Sorry in advance!', b1: 'Fair warning: I play guitar. Badly. At night. Apologies in advance.' },
       ru: { a1: 'Я играю на гитаре. Иногда ночью. Извини!', a2: 'Предупреждаю: я играю на гитаре. Иногда ночью. Заранее извини!', b1: 'Честно предупреждаю: играю на гитаре. Плохо. По ночам. Заранее извиняюсь.' } },
-    { type: 'choice', prompt: { a1: 'What do you say to Kai?', a2: 'What do you say to Kai?', b1: 'Your reply?' }, options: [
-      { text: { a1: 'Cool! I love music.', a2: 'Cool! I love music.', b1: 'No worries. I love music.' }, ru: 'Круто! Я люблю музыку.', goto: 'k-cool', rel: { kai: 1 } },
-      { text: { a1: 'Then I will sing!', a2: 'Great. Then I\'ll sing along!', b1: 'Deal. But then I get to sing along.' }, ru: 'Отлично. Тогда я буду подпевать!', goto: 'k-sing', rel: { kai: 1 } },
-      { text: { a1: 'Please, not at night.', a2: 'Please don\'t play at night.', b1: 'Please tell me you\'re joking about the night part.' }, ru: 'Пожалуйста, только не ночью.', goto: 'k-night', rel: { kai: -1 } },
+    { type: 'choice', prompt: { a1: 'What do you say to Kai?', a2: 'What do you say to Kai?', b1: 'Your reply?' }, promptRu: { a1: "Что скажешь Каю?", a2: "Что скажешь Каю?", b1: "Что ответишь?" }, options: [
+      { text: { a1: 'Cool! I love music.', a2: 'Cool! I love music.', b1: 'No worries. I love music.' }, ru: { a1: "Крутой! Мне нравится музыка!", a2: "Крутой! Мне нравится музыка!", b1: "Не волнуйся. Мне нравится музыка!" }, goto: 'k-cool', rel: { kai: 1 } },
+      { text: { a1: 'Then I will sing!', a2: 'Great. Then I\'ll sing along!', b1: 'Deal. But then I get to sing along.' }, ru: { a1: "Тогда я пою!", a2: "Отлично. Тогда я буду петь вместе с тобой!", b1: "Приятно. Но тогда мне разрешено петь вместе." }, goto: 'k-sing', rel: { kai: 1 } },
+      { text: { a1: 'Please, not at night.', a2: 'Please don\'t play at night.', b1: 'Please tell me you\'re joking about the night part.' }, ru: { a1: "Пожалуйста, не в ночное время.", a2: "Не играй ночью, пожалуйста.", b1: "Пожалуйста, скажи, что ты шутишь насчёт ночного времени." }, goto: 'k-night', rel: { kai: -1 } },
     ] },
     { label: 'k-cool', type: 'line', who: 'kai', shot: 'kai', anim: 'yes', mood: 'smile',
       text: { a1: 'Yes! Finally, a fan!', a2: 'Yes! Finally, a fan.', b1: 'Finally! A fan. My first one, actually.' }, ru: { a1: 'Да! Наконец-то фанат!', a2: 'Да! Наконец-то фанат.', b1: 'Наконец-то! Фанат. Вообще-то первый.' }, goto: 'order' },
@@ -139,10 +139,10 @@ export default {
     { label: 'order', type: 'line', who: 'fiona', shot: 'fiona', anim: 'talk',
       text: { a1: 'What would you like? [Tea] or coffee?', a2: 'Now, what can I get you? [Tea]? Coffee?', b1: 'Right, what are you having? A cup of [tea]? Coffee?' },
       ru: { a1: 'Что будешь? Чай или кофе?', a2: 'Итак, что тебе принести? Чай? Кофе?', b1: 'Ну, что будешь? Чашечку чая? Кофе?' } },
-    { type: 'choice', prompt: { a1: 'Order a drink.', a2: 'Order a drink.', b1: 'Order.' }, options: [
-      { text: { a1: 'A cup of tea, please.', a2: 'A cup of tea, please.', b1: 'A cup of tea would be lovely, thanks.' }, ru: 'Чашку чая, пожалуйста.', goto: 'o-tea', rel: { fiona: 1 } },
-      { text: { a1: 'Coffee, please. Black.', a2: 'A black coffee, please.', b1: 'Strong black coffee, please.' }, ru: 'Чёрный кофе, пожалуйста.', goto: 'o-coffee' },
-      { text: { a1: 'Hot chocolate!', a2: 'Hot chocolate, please!', b1: 'Is hot chocolate an option?' }, ru: 'Горячий шоколад!', goto: 'o-choc' },
+    { type: 'choice', prompt: { a1: 'Order a drink.', a2: 'Order a drink.', b1: 'Order.' }, promptRu: { a1: "Закажи напиток.", a2: "Закажи напиток.", b1: "Сделай заказ." }, options: [
+      { text: { a1: 'A cup of tea, please.', a2: 'A cup of tea, please.', b1: 'A cup of tea would be lovely, thanks.' }, ru: { a1: "Дайте мне чашку чая, пожалуйста.", a2: "Дайте мне чашку чая, пожалуйста.", b1: "Чашка чая — будет прекрасно, спасибо." }, goto: 'o-tea', rel: { fiona: 1 } },
+      { text: { a1: 'Coffee, please. Black.', a2: 'A black coffee, please.', b1: 'Strong black coffee, please.' }, ru: { a1: "Кофе, пожалуйста. Чёрный.", a2: "Чёрный кофе, пожалуйста.", b1: "Крепкий чёрный кофе, пожалуйста." }, goto: 'o-coffee' },
+      { text: { a1: 'Hot chocolate!', a2: 'Hot chocolate, please!', b1: 'Is hot chocolate an option?' }, ru: { a1: "Чайник с шоколадом!", a2: "Чайник с шоколадом, пожалуйста!", b1: "Возможно, есть чайник с шоколадом?" }, goto: 'o-choc' },
     ] },
     { label: 'o-tea', type: 'line', who: 'fiona', shot: 'fiona', anim: 'yes', mood: 'smile',
       text: { a1: 'Good choice! Tea is life here.', a2: 'Good choice! Here, [tea] is life.', b1: 'Good answer. In this house, [tea] is a way of life.' }, ru: { a1: 'Хороший выбор! Здесь без чая жизни нет.', a2: 'Хороший выбор! Здесь без чая жизни нет.', b1: 'Правильный ответ. В этом доме без чая жизни не представляют.' }, goto: 'rules' },
@@ -163,9 +163,9 @@ export default {
     { type: 'line', who: 'fiona', shot: 'fiona', anim: 'no',
       text: { a1: 'Kai! Stop.', a2: 'Kai. Enough.', b1: 'Kai. That\'s enough.' },
       ru: { a1: 'Кай! Хватит.', a2: 'Кай. Достаточно.', b1: 'Кай. Хватит.' } },
-    { type: 'choice', prompt: { a1: 'What do you do?', a2: 'What do you do?', b1: 'Awkward silence…' }, options: [
-      { text: { a1: 'Who is Sam?', a2: 'Sorry… who is Sam?', b1: 'Sorry, who\'s Sam?' }, ru: 'Простите… а кто такой Сэм?', goto: 's-ask', rel: { kai: 1, fiona: -1 }, flag: 'askedSam' },
-      { text: { a1: '(Say nothing.)', a2: '(Say nothing.)', b1: '(Keep quiet.)' }, ru: '(Промолчать.)', goto: 's-quiet', rel: { fiona: 1 }, flag: 'quiet' },
+    { type: 'choice', prompt: { a1: 'What do you do?', a2: 'What do you do?', b1: 'Awkward silence…' }, promptRu: { a1: "Что будешь делать?", a2: "Что будешь делать?", b1: "Неловкая тишина…" }, options: [
+      { text: { a1: 'Who is Sam?', a2: 'Sorry… who is Sam?', b1: 'Sorry, who\'s Sam?' }, ru: { a1: "Кто такой Сэм?", a2: "Извини… кто такой Сэм?", b1: "Извини, кто такой Сэм?" }, goto: 's-ask', rel: { kai: 1, fiona: -1 }, flag: 'askedSam' },
+      { text: { a1: '(Say nothing.)', a2: '(Say nothing.)', b1: '(Keep quiet.)' }, ru: { a1: "(Молчи.)", a2: "(Молчи.)", b1: "(Держись молчанием.)" }, goto: 's-quiet', rel: { fiona: 1 }, flag: 'quiet' },
     ] },
     { label: 's-ask', type: 'line', who: 'fiona', shot: 'fiona', anim: 'fold',
       text: { a1: 'Sam lived here before you. He [left|leave] in August. That is all.', a2: 'Sam was the student here before you. He [left|leave] in August. That\'s all.', b1: 'Sam lodged here before you. He [left|leave] in August. End of story.' },
@@ -178,8 +178,8 @@ export default {
       { from: 'kai', text: { a1: 'hey neighbour 👋 quiz night at the café on friday?', a2: 'hey [neighbour] 👋 quiz night at the café on friday? 🎸', b1: 'oi [neighbour] 👋 quiz night downstairs on friday. u in? 🎸' },
         ru: { a1: 'привет, сосед(ка) 👋 вечер викторины в кафе в пятницу?', a2: 'привет, сосед(ка) 👋 вечер викторины в кафе в пятницу? 🎸', b1: 'эй, сосед(ка) 👋 в пятницу внизу викторина. ты в деле? 🎸' } },
       { reply: [
-        { text: { a1: 'Yes! 😄', a2: 'Yes, sounds fun! 😄', b1: 'Count me in 😄' }, ru: 'Да, звучит весело! 😄', rel: { kai: 1 }, flag: 'quiz' },
-        { text: { a1: 'Maybe…', a2: 'Maybe. I\'m not sure yet.', b1: 'Maybe. Let me get unpacked first.' }, ru: 'Может быть. Пока не знаю.' },
+        { text: { a1: 'Yes! 😄', a2: 'Yes, sounds fun! 😄', b1: 'Count me in 😄' }, ru: { a1: "Да! 😄", a2: "Да, звучит весело! 😄", b1: "Я тоже включусь 😄" }, rel: { kai: 1 }, flag: 'quiz' },
+        { text: { a1: 'Maybe…', a2: 'Maybe. I\'m not sure yet.', b1: 'Maybe. Let me get unpacked first.' }, ru: { a1: "Может быть…", a2: "Может быть. Я пока не уверен.", b1: "Может быть. Сначала нужно развернуться." } },
       ] },
       { from: 'kai', text: { a1: 'cool 👍 and… sorry about Sam. he [left|leave] in august', a2: 'cool 👍 and… sorry about the Sam thing. he [left|leave] so suddenly', b1: 'nice one 👍 and… sorry about the Sam thing earlier. he just [left|leave], no goodbye' },
         ru: { a1: 'круто 👍 и… извини про Сэма. он уехал в августе', a2: 'круто 👍 и… извини за историю с Сэмом. он уехал так внезапно', b1: 'отлично 👍 и… извини, что ляпнул про Сэма. он просто уехал, не попрощавшись' } },

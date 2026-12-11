@@ -12,6 +12,7 @@ export const HINT = { who: 'reyes', anim: 'think',
   ru: { a1: 'Посмотри на время, дождь и камеру.', a2: 'Подумай о времени, дожде и камере.', b1: 'Подумай: время на чеке, дождь, журнал камеры.' } };
 export const RECALL_INTRO = { who: 'jenna',
   text: { a1: 'Hey! One quick question.', a2: 'Hey, quick question before we go on!', b1: 'Hang on. Quick memory check before we carry on.' },
-  ru: 'Эй, быстрый вопрос, прежде чем продолжим!' };
+  ru: { a1: 'Эй! Один быстрый вопрос.', a2: 'Эй, быстрый вопрос, прежде чем продолжим!', b1: 'Подожди. Быстро проверим, что запомнилось, и пойдём дальше.' } };
 export const RECALL_OK = { who: 'jenna',
-  text: { a1: 'Yes! Good memory!', a2: 'Exactly! Good memory.', b1: 'Spot on. Nice memory.' }, ru: 'Точно! Хорошая память.' };
+  text: { a1: 'Yes! Good memory!', a2: 'Exactly! Good memory.', b1: 'Spot on. Nice memory.' },
+  ru: { a1: 'Да! Хорошая память!', a2: 'Точно! Хорошая память.', b1: 'В точку. Отличная память.' } };

@@ -6,7 +6,7 @@ export default {
   title: 'Coffee & Lies',
   part: 'Case 1 · Part 2',
   teaser: { a1: 'A mole? Who is it? Open Case 2.', a2: 'Who is the mole? Find out in Case 2.', b1: 'Oscar knows more than he can say. Open Case 2 and follow the trail to Dock Nine.' },
-  teaserRu: 'В Харбор-Сити есть крот, и Оскар знает, кто это. Продолжай расследование в деле 2.',
+  teaserRu: { a1: "Крот? Кто это? Откройте Дело 2.", a2: "Кто крот? Узнайте в Деле 2.", b1: "Оскар знает больше, чем готов сказать. Откройте Дело 2 и следуйте за следами до девятого причала." },
 
   words: {
     early: { ru: 'рано', form: 'early', cloze: { text: 'Daisy came very ___. At 5:12!', ru: 'Дейзи пришла очень рано. В 5:12!' } },
@@ -113,9 +113,9 @@ export default {
     { type: 'line', who: 'reyes', shot: 'reyes', anim: 'think',
       text: { a1: 'But his umbrella was in the café last night.', a2: 'Then why was his umbrella at The Gull last night?', b1: 'Then what was his umbrella doing at The Gull last night?' },
       ru: { a1: 'Но его зонт был в кафе вчера вечером.', a2: 'Тогда почему его зонт был в «Чайке» вчера вечером?', b1: 'Тогда что его зонт делал в «Чайке» вчера вечером?' } },
-    { type: 'choice', prompt: { a1: 'What do you say?', a2: 'What do you say?', b1: 'Your call, intern.' }, options: [
-      { text: { a1: "Let's look at his desk.", a2: "Let's check his desk.", b1: "Let's have a look at his desk." }, ru: 'Давайте посмотрим его стол.', goto: 'c-desk' },
-      { text: { a1: 'Maybe we wait for him?', a2: 'Maybe we should wait for him?', b1: "Shouldn't we wait and ask him first?" }, ru: 'Может, подождём его?', goto: 'c-wait' },
+    { type: 'choice', prompt: { a1: 'What do you say?', a2: 'What do you say?', b1: 'Your call, intern.' }, promptRu: { a1: "Что скажешь?", a2: "Что скажешь?", b1: "Решать тебе, стажёр." }, options: [
+      { text: { a1: "Let's look at his desk.", a2: "Let's check his desk.", b1: "Let's have a look at his desk." }, ru: { a1: "Давайте посмотрим на его стол.", a2: "Давайте проверим его стол.", b1: "Посмотрим, что у него на столе." }, goto: 'c-desk' },
+      { text: { a1: 'Maybe we wait for him?', a2: 'Maybe we should wait for him?', b1: "Shouldn't we wait and ask him first?" }, ru: { a1: "Может, подождём его?", a2: "Стоит ли нам подождать его?", b1: "Не лучше ли подождать и спросить его сначала?" }, goto: 'c-wait' },
     ] },
     { label: 'c-desk', type: 'line', who: 'reyes', shot: 'reyes', anim: 'yes',
       text: { a1: 'Yes. It is my office too.', a2: "Good idea. It's my office too.", b1: "My thoughts exactly. It's my office too." },
@@ -128,7 +128,7 @@ export default {
       ru: { a1: 'Вот его стол. Ищи улики.', a2: 'Осмотри его стол. Найди мне что-нибудь.', b1: 'Осмотри его стол. Только аккуратно: он всё замечает.' } },
     { type: 'explore', views: ['search-desk'], clues: ['ticket', 'card', 'note', 'photo'], need: ['ticket', 'note', 'photo'],
       hint: { a1: 'Find three clues on the desk. Tap the ? marks.', a2: "Tap the ? marks on Blackwood's desk. You need three clues.", b1: "Search Blackwood's desk. Three good clues should do." },
-      hintRu: 'Нажимай на «?» на столе Блэквуда. Нужно три улики.' },
+      hintRu: { a1: "Найдите три улики на столе. Нажимайте на знаки «?».", a2: "Нажимайте на знаки «?», чтобы осмотреть предметы. Нужно найти три улики.", b1: "Осмотрите стол Блэквуда. Достаточно трёх хороших улик." } },
     { type: 'line', who: 'reyes', shot: 'reyes', anim: 'think',
       text: { a1: 'So Oscar did not go to Lisbon. He was at The Gull.', a2: 'So Oscar never went to Lisbon. He was at The Gull.', b1: 'So Oscar never left town. He planned the meeting and went to The Gull.' },
       ru: { a1: 'Значит, Оскар не летал в Лиссабон. Он был в «Чайке».', a2: 'Значит, Оскар так и не улетел в Лиссабон. Он был в «Чайке».', b1: 'Значит, Оскар никуда не уезжал. Он сам устроил встречу в «Чайке».' } },
@@ -181,10 +181,10 @@ export default {
       ru: { a1: 'Просто пара вопросов. Стажёр, сначала осмотрись.', a2: 'У меня пара вопросов. Стажёр, сначала осмотрись.', b1: 'Пара вопросов. Стажёр, осмотрись пока, а мы поболтаем.' } },
     { type: 'explore', views: ['search-left', 'search-center', 'search-counter'], clues: ['raincoat', 'letter', 'video'], need: ['raincoat', 'letter', 'video'],
       hint: { a1: 'Find three clues. Tap the ? marks.', a2: 'Tap the ? marks to look at things. You need three clues.', b1: 'Look around the café. Three solid clues should do it.' },
-      hintRu: 'Нажимай на «?», чтобы осмотреть предметы. Нужно три улики.' },
+      hintRu: { a1: "Найди три улик. Нажимай на значки «?».", a2: "Нажимайте на знаки «?» для осмотра предметов. Вам нужно собрать три улики.", b1: "Осмотрись в кафе. Трёх убедительных улик должно хватить." } },
     { type: 'line', who: 'reyes', shot: 'over-daisy', anim: 'talk',
-      text: { a1: 'Listen to Daisy. If she lies, press Compare.', a2: 'Now listen to Daisy. Use Compare to check what she says.', b1: "Now let's hear Daisy's side. You know the drill." },
-      ru: { a1: 'Слушай Дейзи. Если она врёт, нажми Compare.', a2: 'Теперь слушай Дейзи. Нажми Compare, чтобы сверить её слова с уликами.', b1: 'Послушаем версию Дейзи. Ты знаешь, что делать.' } },
+      text: { a1: 'Listen to Daisy. Show a clue if it proves her wrong.', a2: 'Now listen to Daisy. Show evidence if it contradicts a statement.', b1: "Now let's hear Daisy's side. You know the drill." },
+      ru: { a1: 'Слушай Дейзи. Покажи улику, если она опровергает её слова.', a2: 'Теперь слушай Дейзи. Предъяви улику, если она противоречит её показанию.', b1: 'Послушаем версию Дейзи. Ты знаешь, что делать.' } },
 
     { type: 'interrogate', who: 'daisy', shot: 'daisy', hint: {
         text: { a1: 'Think: the time, the rain, the money.', a2: 'Think about the time, the rain and the money.', b1: 'Think: the till report, the rain, and why she might need cash.' },
@@ -258,9 +258,9 @@ export default {
       ok: { text: { a1: 'Yes! The time, the code, the yellow sleeve. It was Daisy.', a2: 'Exactly. The time, her code, and the yellow sleeve on the video. It was Daisy.', b1: "Exactly. The time stamp, her code, the yellow sleeve on camera. It was Daisy." },
         ru: { a1: 'Да! Время, код, жёлтый рукав. Это Дейзи.', a2: 'Именно. Время, её код и жёлтый рукав на видео. Это Дейзи.', b1: 'Именно. Время, её код, жёлтый рукав на записи. Это была Дейзи.' } } },
 
-    { type: 'choice', prompt: { a1: 'What do we do with Daisy?', a2: 'What do we do with Daisy?', b1: 'Your call, intern. What happens to Daisy?' }, options: [
-      { text: { a1: 'Call the police.', a2: 'We call the police. A crime is a crime.', b1: 'We call the police. Rules are rules.' }, ru: 'Вызываем полицию. Правила есть правила.', goto: 'end-law', flag: 'byTheBook' },
-      { text: { a1: 'Give her a chance. She gives the money back.', a2: "Let's give her a chance. She returns the money today.", b1: "Give her a chance. She puts the money back today, and Tom keeps his job." }, ru: 'Дадим ей шанс: она сегодня же вернёт деньги.', goto: 'end-mercy', flag: 'softHeart' },
+    { type: 'choice', prompt: { a1: 'What do we do with Daisy?', a2: 'What do we do with Daisy?', b1: 'Your call, intern. What happens to Daisy?' }, promptRu: { a1: "Что будем делать с Дейзи?", a2: "Что будем делать с Дейзи?", b1: "Решать тебе, стажёр. Что будет с Дейзи?" }, options: [
+      { text: { a1: 'Call the police.', a2: 'We call the police. A crime is a crime.', b1: 'We call the police. Rules are rules.' }, ru: { a1: "Вызовите полицию.", a2: "Мы вызываем полицию. Преступление — преступление.", b1: "Мы вызываем полицию. Правила есть правила." }, goto: 'end-law', flag: 'byTheBook' },
+      { text: { a1: 'Give her a chance. She gives the money back.', a2: "Let's give her a chance. She returns the money today.", b1: "Give her a chance. She puts the money back today, and Tom keeps his job." }, ru: { a1: "Дайте ей шанс: она вернёт деньги.", a2: "Давайте дадим ей шанс: сегодня она вернёт деньги.", b1: "Дайте ей шанс: сегодня она вернёт деньги, и Том сохранит работу." }, goto: 'end-mercy', flag: 'softHeart' },
     ] },
     { label: 'end-law', type: 'line', who: 'reyes', shot: 'reyes', anim: 'yes',
       text: { a1: 'By the rules. Good. Daisy, come with me.', a2: 'By the book. Good. Daisy, you need to come with me.', b1: "By the book. I like that. Daisy, you'll need to come with me." },

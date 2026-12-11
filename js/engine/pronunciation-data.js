@@ -1241,6 +1241,7 @@ export const ipa = {
   "pour": "pɔɹ",
   "pouring": "ˈpɔɹɪŋ",
   "power": "ˈpaʊɚ",
+  "practice": "ˈpɹæktɪs",
   "practise": "ˈpɹæktɪs",
   "presence": "ˈpɹɛzəns",
   "present": "ˈpɹɛzənt",

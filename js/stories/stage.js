@@ -907,6 +907,13 @@ export function createStage(canvas) {
     get info() { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr: renderer.getPixelRatio(), loc: loc?.key }; },
     get loc() { return loc; },
     fx: (name, v) => loc?.fx[name]?.(v),
+    async restoreEffect(name, value) {
+      const location = loc;
+      if (!location?.fx[name]) return;
+      location.restoring = true;
+      try { await location.fx[name](value); }
+      finally { location.restoring = false; }
+    },
     // markers that are off screen, under Telegram's own buttons (fullscreen) or under the dialogue box
     hidden: keys => {
       if (!loc) return [];

@@ -17,7 +17,7 @@ function stepsFor(beat) {
   }
 }
 
-export function episodeProgress(beats, flags, paint) {
+export function episodeProgress(beats, flags, paint, checkpoint) {
   const labels = new Map(beats.flatMap((beat, i) => beat.label ? [[beat.label, i]] : []));
   const next = (i, label) => label ? labels.get(label) : i + 1;
   const weights = beats.map(stepsFor);
@@ -34,18 +34,18 @@ export function episodeProgress(beats, flags, paint) {
     return remaining.get(i);
   }
 
-  let completed = 0, percent = 0;
+  let completed = checkpoint?.completed ?? 0, percent = checkpoint?.percent ?? 0;
   function render(done, total) {
     const measured = total > 0 ? Math.floor(100 * done / total) : 0;
     const value = Math.max(percent, Math.min(99, measured));
     if (value !== percent) { percent = value; paint(percent); }
   }
-  paint(0);
+  paint(percent);
   return {
     next,
-    start(i) {
-      let withinBeat = 0;
-      render(completed, completed + left(i));
+    snapshot: () => ({ completed, percent }),
+    start(i, withinBeat = 0) {
+      render(completed + withinBeat, completed + left(i));
       return (steps = 1) => {
         withinBeat = Math.min(weights[i], withinBeat + steps);
         render(completed + withinBeat, completed + left(i));

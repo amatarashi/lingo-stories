@@ -266,6 +266,7 @@ export function buildEntry(ctx) {
     const current = { ids, time: 0, start: performance.now() };
     arrival = current;
     showTeam();
+    if (L.restoring) return finishArrival(current);
     return new Promise(resolve => {
       const fallback = setTimeout(() => finishArrival(current), (arrivalLength + .3) * 1000);
       current.complete = () => { clearTimeout(fallback); resolve(); };

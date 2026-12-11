@@ -5,7 +5,7 @@ import { WRONG, HINT, RECALL_INTRO, RECALL_OK } from '../content/common.js';
 import { pick, parse, plain, trackedIn, LEVELS, LEVEL_NAME } from '../engine/text.js';
 import { lookup, registerWords, trackedInfo, trackedKeys } from '../engine/lex.js';
 import { pronunciation } from '../engine/pronunciation.js';
-import { S, save, meet, dueWords, mastery, MASTERY, daysUntil, countLine, markDay, finishEpisode, savedWordKey, saveWord } from '../engine/vocab.js';
+import { S, save, meet, dueWords, mastery, MASTERY, daysUntil, countLine, markDay, finishEpisode, savedWordKey, saveWord, progressMode } from '../engine/vocab.js';
 import { unlock, startRain, startMusic, setMusic, setMood, ambience, duck, sfx, speak } from '../engine/sound.js';
 import { playLine, stopLine, voiceState, voiceTime } from '../engine/voice.js';
 import { renderSavedWords } from './saved-words.js';
@@ -71,10 +71,14 @@ function paintLevel() { for (const b of $('lvl').children) b.classList.toggle('o
 $('lvl').onclick = e => {
   const l = e.target.dataset?.l; if (!l || l === level()) return;
   S.level = l; S.auto = false; S.placing = false; S.placed = true; save(); paintLevel(); sfx('tap');
-  if (R.line) {
-    renderLine(R.line, true);
-    R.onLevel?.();
+  if (R.line && $('phone').classList.contains('hide')) {
+    if (!$('card').classList.contains('hide')) R.onLevel?.();
+    else {
+      renderLine(R.line, true);
+      R.onLevel?.();
+    }
   }
+  refreshChat();
   toast(`Уровень текста: <b>${LEVEL_NAME[l]}</b>`);
 };
 function paintVoice() { $('b-voice').classList.toggle('off', !voiceState.on); $('b-voice').textContent = voiceState.on ? '🗣️' : '🔇'; }
@@ -186,7 +190,7 @@ function finishTyping() {
 function renderLine(line, instant = false, speed = 30) {
   const text = L(line.text);
   const spans = renderTokens(txt, text, { hidden: !instant, onTap: lineHelped });
-  ruBox.textContent = L(line.ru) || '';
+  ruBox.textContent = L(line.ru);
   ruBox.classList.toggle('hide', !R.ruShown);
   $('b-ru').classList.toggle('on', R.ruShown);
   $('b-ru').setAttribute('aria-expanded', R.ruShown);
@@ -199,9 +203,15 @@ function renderLine(line, instant = false, speed = 30) {
     }, speed);
   } else R.onTyped?.();
 }
+function setTranslation(shown) {
+  S.translate = shown;
+  R.ruShown = shown;
+  if (shown && R.line) { R.helped = true; R.ruUsed = true; }
+  save();
+}
 $('b-ru').onclick = e => {
   e.stopPropagation(); if (!R.line) return;
-  R.ruShown = !R.ruShown; if (R.ruShown) { R.helped = true; R.ruUsed = true; }
+  setTranslation(!S.translate);
   ruBox.classList.toggle('hide', !R.ruShown); $('b-ru').classList.toggle('on', R.ruShown);
   $('b-ru').setAttribute('aria-expanded', R.ruShown); sfx('tap');
   R.onRu?.();
@@ -248,7 +258,7 @@ function present(line, fill) {
   const run = R.run;
   return new Promise(async resolve => {
     dlg.classList.remove('hidden'); document.body.classList.add('cine');
-    R.line = line; R.helped = false; R.ruShown = false; R.ruUsed = false; R.tapped = new Set(); R.onRu = null; R.onTyped = null; R.onLevel = null;
+    R.line = line; R.helped = R.ruUsed = R.ruShown = !!S.translate; R.tapped = new Set(); R.onRu = null; R.onTyped = null; R.onLevel = null;
     if (line.sfx) { sfx(line.sfx); await sleep(line.sfx === 'ring' ? (storyId === 'b' ? 330 : 700) : 200); }
     if (run !== R.run) return;
     boxEl.classList.toggle('task-controls', line.sceneTask === true);
@@ -271,7 +281,7 @@ function present(line, fill) {
     if (!fill && L(line.ru) && !S.seenTranslationTip) {
       S.seenTranslationTip = true;
       save();
-      toast('Кнопка «Перевод» показывает всю реплику. Нажми на слово, чтобы перевести только его.', 4800);
+      toast('Нажми «Перевод», чтобы включить русский текст для всех реплик. Повторное нажатие его выключит.', 4800);
     }
     let finished = false;
     const done = v => { if (finished || run !== R.run) return; finished = true; nextLine = null; boxEl.onclick = null; stopLine(); clearSpeaking(line.who); finishLine(); resolve(v); };
@@ -285,7 +295,7 @@ function present(line, fill) {
 
 // ---------------------------------------------------------------- beats
 function choiceBeat(b) {
-  const line = { who: 'you', text: b.prompt || { a1: 'What do you say?' }, ru: 'Что ответишь?', noCount: true };
+  const line = { who: 'you', text: b.prompt || 'What do you say?', ru: b.promptRu || 'Что ответишь?', noCount: true };
   return present(line, (box, done) => {
     R.onLevel = () => {
       box.replaceChildren();
@@ -303,6 +313,7 @@ function choiceBeat(b) {
 
 function openClue(k) {
   return new Promise(resolve => {
+    const cover = { line: R.line, helped: R.helped, ruUsed: R.ruUsed, tapped: R.tapped, onLevel: R.onLevel };
     const c = ep.clues[k];
     world.shot(k);
     const card = $('card'), el = card.firstElementChild;
@@ -310,19 +321,27 @@ function openClue(k) {
       <div class="txt"></div><div class="ru hide"></div>
       <div class="row"><button class="btn" id="cl-ru" style="flex:none" aria-label="Перевод всей улики" aria-expanded="false">Перевод</button><button class="btn" id="cl-say" style="flex:none">🔊</button><button class="btn pri" id="cl-ok">${R.found.has(k) ? 'Закрыть' : ep.clueOk || 'В досье ✓'}</button></div>`;
     const line = { who: 'narr', text: c.text, ru: c.ru };
-    R.line = line; R.helped = false; R.ruUsed = false; R.tapped = new Set();
-    renderTokens(el.querySelector('.txt'), L(c.text), { onTap: lineHelped });
-    el.querySelector('.ru').textContent = L(c.ru);
-    el.querySelector('#cl-ru').onclick = e => {
-      R.helped = true;
-      R.ruUsed = true;
-      e.currentTarget.setAttribute('aria-expanded', !el.querySelector('.ru').classList.toggle('hide'));
+    R.line = line; R.helped = R.ruUsed = !!S.translate; R.tapped = new Set();
+    const paint = () => {
+      renderTokens(el.querySelector('.txt'), L(c.text), { onTap: lineHelped });
+      el.querySelector('.ru').textContent = L(c.ru);
+      el.querySelector('.ru').classList.toggle('hide', !S.translate);
+      el.querySelector('#cl-ru').setAttribute('aria-expanded', S.translate);
     };
+    R.onLevel = paint;
+    paint();
+    el.querySelector('#cl-ru').onclick = () => { setTranslation(!S.translate); paint(); };
     el.querySelector('#cl-say').onclick = () => playLine(ep.chars.narr.voice, L(c.text));
     el.querySelector('#cl-ok').onclick = () => {
       stopLine();
       const isNew = !R.found.has(k);
       if (isNew) { R.found.add(k); finishLine(); sfx('clue'); haptic('medium'); } else { R.line = null; hidePop(); }
+      Object.assign(R, cover);
+      R.ruShown = !!S.translate;
+      if (R.line) {
+        R.helped ||= S.translate; R.ruUsed ||= S.translate;
+        renderLine(R.line, true); R.onRu?.();
+      }
       card.classList.add('hide'); resolve(isNew);
     };
     card.classList.remove('hide'); sfx('paper');
@@ -337,7 +356,7 @@ async function exploreBeat(b, advance) {
   const restoreView = () => world.shot(views ? views[view] : 'wide');
   restoreView(); world.setSpeaker(null);
   const run = R.run;
-  let busy = false, finish, hintTimer, counted = 0, turnButtons = [];
+  let busy = false, finish, hintTimer, counted = b.need.filter(k => R.found.has(k)).length, turnButtons = [];
   const doneP = new Promise(r => { finish = r; });
   const paint = () => {
     world.setExplore(all, R.found);
@@ -403,11 +422,11 @@ async function exploreBeat(b, advance) {
 }
 
 // ---------------------------------------------------------------- "Do it by the instruction": tap the right thing in the scene
-async function taskBeat(b, advance) {
+async function taskBeat(b, advance, part) {
   const run = R.run;
-  const done = new Set();
+  const done = new Set(b.steps.slice(0, part.step || 0).map(step => step.do));
   world.setSpeaker(null);
-  for (let si = 0; si < b.steps.length; si++) {
+  for (let si = part.step || 0; si < b.steps.length; si++) {
     const st = b.steps[si];
     let wrong = 0;
     const showTargets = () => {
@@ -444,7 +463,9 @@ async function taskBeat(b, advance) {
         if (++wrong >= 2) { R.helped = true; showHint(); }
       });
     });
+    if (run !== R.run) return;
     done.add(st.do);
+    part.step = si + 1;
     advance();
   }
   world.setExplore(null); world.onTap(null);
@@ -455,18 +476,23 @@ async function taskBeat(b, advance) {
 const mapText = (t, f) => typeof t === 'string' ? f(t) : Object.fromEntries(Object.entries(t).map(([k, v]) => [k, f(v)]));
 export const decodeGap = t => mapText(t, v => v.replace(/\{([^}]+)\}/g, '___'));
 export const decodeFull = t => mapText(t, v => v.replace(/\{([^}]+)\}/g, '[$1]'));
-async function decodeBeat(b) {
-  const answer = (L(b.text).match(/\{([^}]+)\}/) || [])[1];
-  const opts = shuffle(b.options);
+async function decodeBeat(b, part, persist) {
+  const run = R.run;
   const radio = b.mode !== 'word';
-  if (radio) fxBeat({ fx: 'static' });
-  for (;;) {
+  if (radio && !part.solved) fxBeat({ fx: 'static' });
+  while (!part.solved) {
     const pickd = await present({ who: b.who, shot: b.shot, text: decodeGap(b.text), ru: b.ru, noCount: true }, (box, done) => {
-      const info = document.createElement('div'); info.className = 'stmt'; info.textContent = radio ? '📡 Помехи! Какое слово пропало?' : 'Какое слово пропущено?';
-      box.appendChild(info);
-      opts.forEach((o, n) => { const btn = document.createElement('button'); btn.className = 'btn choice'; btn.innerHTML = `<span class="n">${n + 1}</span><span>${esc(o)}</span>`; btn.onclick = e => { e.stopPropagation(); done(o); }; box.appendChild(btn); });
+      R.onLevel = () => {
+        const answer = L(b.text).match(/\{([^}]+)\}/)?.[1];
+        const opts = shuffle(Array.isArray(b.options) ? b.options : b.options[level()] || b.options.a1);
+        const info = document.createElement('div'); info.className = 'stmt'; info.textContent = radio ? '📡 Помехи! Какое слово пропало?' : 'Какое слово пропущено?';
+        box.replaceChildren(info);
+        opts.forEach((o, n) => { const btn = document.createElement('button'); btn.className = 'btn choice'; btn.innerHTML = `<span class="n">${n + 1}</span><span>${esc(o)}</span>`; btn.onclick = e => { e.stopPropagation(); done(o === answer); }; box.appendChild(btn); });
+      };
+      R.onLevel();
     });
-    if (pickd === answer) { sfx('ok'); haptic('medium'); break; }
+    if (run !== R.run) return;
+    if (pickd) { part.solved = true; persist(); sfx('ok'); haptic('medium'); break; }
     sfx('bad'); haptic('rigid'); R.helped = true; toast(radio ? 'Не то слово. Послушай ещё раз 🎧' : 'Не то слово. Попробуй ещё раз', 2000);
   }
   await present({ who: b.who, shot: b.shot, text: decodeFull(b.text), ru: b.ru });
@@ -500,7 +526,8 @@ function relOf(id) {
 }
 
 // ---------------------------------------------------------------- the hero's phone: a chat with short messages (reading, slang, emoji)
-async function chatBeat(b, advance) {
+let refreshChat = () => {};
+async function chatBeat(b, advance, part) {
   const run = R.run;
   dlg.classList.add('hidden'); hidePop();
   const ph = $('phone'), c = ep.chars[b.with], img = world.portraits[b.with];
@@ -508,32 +535,52 @@ async function chatBeat(b, advance) {
   ph.classList.remove('hide');
   const msgs = ph.querySelector('.ph-msgs'), foot = ph.querySelector('.ph-foot');
   const scroll = () => { msgs.scrollTop = msgs.scrollHeight; };
+  const rows = [];
+  let paintReplies;
+  const paintRow = ({ message, text, ru, button, line }) => {
+    if (button) {
+      renderTokens(text, L(message.text), { onTap: tok => { if (R.line === line) lineHelped(tok); } });
+      ru.textContent = L(message.ru);
+      ru.classList.toggle('hide', !S.translate);
+      button.setAttribute('aria-expanded', S.translate);
+    } else text.textContent = plain(L(message.text));
+  };
+  refreshChat = () => {
+    for (const row of rows) paintRow(row);
+    paintReplies?.();
+    scroll();
+  };
   let explanationRequested;
-  for (const message of b.msgs) {
+  const previous = part.replies ||= [];
+  for (const [index, message] of b.msgs.entries()) {
+    const restored = index < (part.step || 0);
     const m = message.explanation && message.explanation.for === explanationRequested
       ? { ...message, ...message.explanation }
       : message;
     if (m.from) {
       const typing = document.createElement('div'); typing.className = 'bub in typing'; typing.innerHTML = '<i></i><i></i><i></i>';
-      msgs.appendChild(typing); scroll(); await sleep(850);
+      if (!restored) { msgs.appendChild(typing); scroll(); await sleep(850); }
       if (run !== R.run) return;
       typing.remove();
-      R.line = { who: m.from, text: m.text, ru: m.ru }; R.helped = false; R.ruUsed = false; R.tapped = new Set();
+      const currentMessage = { who: m.from, text: m.text, ru: m.ru };
+      if (!restored) {
+        R.line = currentMessage; R.helped = R.ruUsed = !!S.translate; R.tapped = new Set();
+      }
       const d = document.createElement('div'); d.className = 'bub in';
-      const currentMessage = R.line;
       const t = document.createElement('div');
-      renderTokens(t, L(m.text), { onTap: tok => { if (R.line === currentMessage) lineHelped(tok); } });
-      const ru = document.createElement('div'); ru.className = 'bru hide'; ru.textContent = L(m.ru) || '';
+      const ru = document.createElement('div'); ru.className = 'bru hide';
       const rb = document.createElement('button'); rb.className = 'rb'; rb.textContent = 'Перевод';
       rb.setAttribute('aria-label', 'Перевод всего сообщения');
-      rb.setAttribute('aria-expanded', 'false');
       rb.onclick = e => {
         e.stopPropagation();
-        const shown = !ru.classList.toggle('hide');
-        rb.setAttribute('aria-expanded', shown);
-        if (shown && R.line === currentMessage) { R.helped = true; R.ruUsed = true; }
+        setTranslation(!S.translate);
+        refreshChat();
       };
-      d.append(t, ru, rb); msgs.appendChild(d); scroll(); sfx('beep'); haptic();
+      const row = { message: m, text: t, ru, button: rb, line: currentMessage };
+      rows.push(row); paintRow(row);
+      d.append(t, ru, rb); msgs.appendChild(d); scroll();
+      if (restored) continue;
+      sfx('beep'); haptic();
       await new Promise(res => {
         foot.innerHTML = '<button class="btn pri">Дальше ▸</button>';
         nextLine = foot.firstChild.onclick = () => {
@@ -547,22 +594,32 @@ async function chatBeat(b, advance) {
       if (run !== R.run) return;
       finishLine();
     } else if (m.reply) {
-      const pick = await new Promise(res => {
-        foot.innerHTML = '';
-        m.reply.forEach((o, i) => { const btn = document.createElement('button'); btn.className = 'btn choice'; btn.innerHTML = `<span class="n">${i + 1}</span><span>${esc(plain(L(o.text)))}<small class="opt-ru">${esc(L(o.ru))}</small></span>`; btn.onclick = () => { sfx('next'); haptic(); res(o); }; foot.appendChild(btn); });
+      const selected = restored ? previous[index] : await new Promise(res => {
+        paintReplies = () => {
+          foot.replaceChildren();
+          m.reply.forEach((o, i) => { const btn = document.createElement('button'); btn.className = 'btn choice'; btn.innerHTML = `<span class="n">${i + 1}</span><span>${esc(plain(L(o.text)))}<small class="opt-ru${S.translate ? '' : ' hide'}">${esc(L(o.ru))}</small></span>`; btn.onclick = () => { sfx('next'); haptic(); res(i); }; foot.appendChild(btn); });
+        };
+        paintReplies();
       });
       if (run !== R.run) return;
       foot.innerHTML = '';
-      const d = document.createElement('div'); d.className = 'bub out'; d.textContent = plain(L(pick.text)); msgs.appendChild(d); scroll();
-      explanationRequested = pick.ask;
-      applyChoice(pick);
-      await sleep(500);
-      if (run !== R.run) return;
+      paintReplies = null;
+      const picked = m.reply[selected];
+      const d = document.createElement('div'); d.className = 'bub out';
+      const row = { message: picked, text: d };
+      rows.push(row); paintRow(row); msgs.appendChild(d); scroll();
+      explanationRequested = picked.ask;
+      if (restored) continue;
+      previous[index] = selected;
+      applyChoice(picked);
     }
+    part.step = index + 1;
     advance();
+    if (m.reply) await sleep(500);
+    if (run !== R.run) return;
   }
   await sleep(500);
-  if (run === R.run) ph.classList.add('hide');
+  if (run === R.run) { ph.classList.add('hide'); refreshChat = () => {}; }
 }
 
 // ---------------------------------------------------------------- screen and room effects
@@ -595,11 +652,12 @@ async function fxBeat(b) {
   }
 }
 
-function pickEvidence(sub = 'Какая улика опровергает эти слова?') {
+function pickEvidence(sub = 'Какая улика опровергает эти слова?', statement) {
   return new Promise(resolve => {
     const ov = $('sheet'), el = ov.firstElementChild;
-    el.innerHTML = `<div class="hd"><h2>Show evidence</h2><button class="ib" id="ev-x">✕</button></div>
+    el.innerHTML = `<div class="hd"><h2>Предъявить улику</h2><button class="ib" id="ev-x">✕</button></div>
       <div class="tabs"><span style="color:var(--muted);font-size:14px">${sub}</span></div>
+      ${statement ? `<div class="evidence-statement">«${esc(plain(L(statement.text)))}»${S.translate ? `<small>${esc(L(statement.ru))}</small>` : ''}</div>` : ''}
       <div class="bd">${[...R.found].map(k => `<button class="ev pick" data-k="${k}"><span class="i">${ep.clues[k].icon}</span><span><b>${esc(ep.clues[k].title)}</b><br><small style="color:var(--muted)">${esc(plain(L(ep.clues[k].text)))}</small></span></button>`).join('')}</div>`;
     ov.classList.remove('hide');
     el.querySelector('#ev-x').onclick = () => { ov.classList.add('hide'); resolve(null); };
@@ -613,48 +671,78 @@ async function recordEvidence(message) {
   await sleep(400);
 }
 
-async function interrogateBeat(b, advance) {
+async function interrogateBeat(b, advance, part, persist) {
+  const run = R.run;
   let wrong = 0, wi = 0;
   const examiner = b.examiner || 'reyes';
   const examinerShot = b.examiner ? b.shot : 'reyes';
-  for (const round of b.rounds) {
-    const sts = round.statements, solved = new Set();
+  for (let ri = part.round || 0; ri < b.rounds.length; ri++) {
+    const sts = b.rounds[ri].statements;
+    const solved = new Set(part.solved);
     const lies = sts.map((s, i) => s.lie ? i : -1).filter(i => i >= 0);
-    let i = 0;
+    let i = part.statement || 0;
     while (lies.some(j => !solved.has(j))) {
       const st = sts[i];
-      const res = await present({ who: b.who, shot: b.shot, text: st.text, ru: st.ru, anim: i % 2 ? 'talk' : undefined }, (box, done) => {
-        const info = document.createElement('div'); info.className = 'stmt';
-        info.innerHTML = `Statement ${i + 1}/${sts.length}<span class="dots">${sts.map((_, j) => `<i class="${solved.has(j) ? 'done' : j === i ? 'on' : ''}"></i>`).join('')}</span>${solved.has(i) ? ' · <span class="ok">✓ разоблачено</span>' : ''}`;
-        const prev = document.createElement('button'); prev.className = 'btn nav'; prev.textContent = '◀';
-        const next = document.createElement('button'); next.className = 'btn nav'; next.textContent = '▶';
-        const obj = document.createElement('button'); obj.className = 'btn obj'; obj.textContent = 'Compare';
-        prev.onclick = e => { e.stopPropagation(); sfx('next'); done(-1); };
-        next.onclick = e => { e.stopPropagation(); sfx('next'); done(1); };
-        obj.onclick = e => { e.stopPropagation(); done('obj'); };
-        if (solved.has(i)) obj.disabled = true;
-        box.append(info, prev, obj, next);
-      });
-      if (res === -1) { i = (i - 1 + sts.length) % sts.length; continue; }
-      if (res === 1) { i = (i + 1) % sts.length; continue; }
-      const clue = await pickEvidence();
-      if (!clue) continue;
-      if (st.lie && st.lie === clue && !solved.has(i)) {
+      if (part.after == null) {
+        const res = await present({ who: b.who, shot: b.shot, text: st.text, ru: st.ru, anim: i % 2 ? 'talk' : undefined, noCount: true }, (box, done) => {
+          const info = document.createElement('div'); info.className = 'stmt';
+          info.innerHTML = `Показание ${i + 1}/${sts.length} · Раунд ${ri + 1}/${b.rounds.length}<span class="dots">${sts.map((_, j) => `<i class="${solved.has(j) ? 'done' : j === i ? 'on' : ''}"></i>`).join('')}</span>${solved.has(i) ? ' · <span class="ok">✓ опровергнуто</span>' : ''}`;
+          const help = document.createElement('div'); help.className = 'stmt-help';
+          help.textContent = 'Листай показания стрелками. Если улика опровергает эту фразу, предъяви её. Порядок свободный.';
+          const prev = document.createElement('button'); prev.className = 'btn nav'; prev.textContent = '◀';
+          const next = document.createElement('button'); next.className = 'btn nav'; next.textContent = '▶';
+          prev.setAttribute('aria-label', 'Предыдущее показание');
+          next.setAttribute('aria-label', 'Следующее показание');
+          const obj = document.createElement('button'); obj.className = 'btn obj'; obj.textContent = 'Предъявить улику';
+          prev.onclick = e => { e.stopPropagation(); sfx('next'); done(-1); };
+          next.onclick = e => { e.stopPropagation(); sfx('next'); done(1); };
+          obj.onclick = e => { e.stopPropagation(); done('obj'); };
+          obj.disabled = solved.has(i);
+          box.append(info, help, prev, obj, next);
+        });
+        if (run !== R.run) return;
+        if (typeof res === 'number') {
+          part.statement = i = (i + res + sts.length) % sts.length;
+          persist();
+          continue;
+        }
+        const clue = await pickEvidence(undefined, st);
+        if (run !== R.run) return;
+        if (!clue) continue;
+        if (!st.lie || st.lie !== clue) {
+          sfx('bad'); haptic('rigid'); wrong++;
+          toast('Улика не опровергает текущую фразу. Можно проверить другое показание.');
+          if (wrong >= 2) {
+            await present({ ...WRONG[wi++ % WRONG.length], who: examiner, shot: examinerShot, noCount: true });
+            await present({ who: examiner, anim: 'think', ...(b.hint || HINT), shot: examinerShot, noCount: true });
+            wrong = 0;
+          }
+          world.shot(b.shot);
+          continue;
+        }
+        part.after = 0;
         advance();
         await recordEvidence('✓ Противоречие записано в досье');
-        for (const a of st.after) {
-          await present({ ...a, shot: a.shot || (world.present(a.who) && a.who !== 'reyes' ? a.who : 'reyes') });
-          advance();
-        }
-        solved.add(i); wrong = 0; i = (i + 1) % sts.length;
-        world.shot(b.shot);
-      } else {
-        sfx('bad'); haptic('rigid'); wrong++;
-        await present({ ...WRONG[wi++ % WRONG.length], who: examiner, shot: examinerShot, noCount: true });
-        if (wrong >= 2) { await present({ who: examiner, anim: 'think', ...(b.hint || HINT), shot: examinerShot, noCount: true }); wrong = 0; }
-        world.shot(b.shot);
       }
+      for (let ai = part.after; ai < st.after.length; ai++) {
+        const a = st.after[ai];
+        await present({ ...a, shot: a.shot || (world.present(a.who) && a.who !== 'reyes' ? a.who : 'reyes') });
+        if (run !== R.run) return;
+        part.after = ai + 1;
+        advance();
+      }
+      delete part.after;
+      solved.add(i);
+      part.solved = [...solved];
+      part.statement = i = (i + 1) % sts.length;
+      wrong = 0;
+      persist();
+      world.shot(b.shot);
     }
+    part.round = ri + 1;
+    part.statement = 0;
+    part.solved = [];
+    persist();
   }
 }
 
@@ -702,20 +790,25 @@ async function maybeAdjust() {
 
 
 // ---------------------------------------------------------------- "Previously on…": polaroids over a sepia, blurred scene
-async function recapBeat(b, advance) {
+async function recapBeat(b, advance, part) {
+  const run = R.run;
   document.body.classList.add('flashback');
   const rc = $('recap');
   rc.innerHTML = `<div class="rt">Previously on<b>${esc(ep.story)}</b></div><div class="pol hide"></div>`;
   rc.classList.remove('hide'); sfx('paper');
   await sleep(1500);
+  if (run !== R.run) return;
   const pol = rc.querySelector('.pol');
   rc.querySelector('.rt').classList.add('small');
-  for (const f of b.frames) {
+  for (let index = part.step || 0; index < b.frames.length; index++) {
+    const f = b.frames[index];
     pol.innerHTML = `<div class="ic">${f.icon}</div>${f.doc ? `<div class="dc">${esc(f.doc)}</div>` : ''}`;
     pol.style.setProperty('--r', (Math.random() * 8 - 4).toFixed(1) + 'deg');
     pol.classList.remove('hide', 'in'); void pol.offsetWidth; pol.classList.add('in');
     sfx('paper');
     await present({ who: 'narr', text: f.text, ru: f.ru, noCount: true });
+    if (run !== R.run) return;
+    part.step = index + 1;
     advance();
   }
   rc.classList.add('hide'); document.body.classList.remove('flashback');
@@ -738,9 +831,9 @@ async function sceneBeat(b) {
 }
 
 // ---------------------------------------------------------------- final accusation: who did it, then prove when and how we know
-async function accuseBeat(b, advance) {
+async function accuseBeat(b, advance, part) {
   const run = R.run;
-  for (;;) {
+  while (!part.suspect) {
     const pick = await present({ who: b.who, shot: b.shot, ...b.ask, noCount: true }, (box, done) => {
       const grid = document.createElement('div'); grid.className = 'suspects';
       for (const id of b.suspects) {
@@ -754,13 +847,17 @@ async function accuseBeat(b, advance) {
       box.appendChild(grid);
     });
     if (run !== R.run) return;
-    if (pick === b.culprit) break;
+    if (pick === b.culprit) {
+      part.suspect = true;
+      advance();
+      sfx('ok'); world.play(b.culprit, 'no');
+      break;
+    }
     sfx('bad'); haptic('rigid');
     await present({ who: b.who, shot: b.shot, anim: 'no', ...b.wrong[pick], noCount: true });
   }
-  advance();
-  sfx('ok'); world.play(b.culprit, 'no');
-  for (const pr of b.proofs) {
+  for (let index = part.proofs || 0; index < b.proofs.length; index++) {
+    const pr = b.proofs[index];
     for (;;) {
       await present({ who: b.who, shot: b.shot, anim: 'fold', text: pr.text, ru: pr.ru, noCount: true }, (box, done) => {
         const btn = document.createElement('button'); btn.className = 'btn obj'; btn.textContent = '🗂️ SHOW EVIDENCE';
@@ -770,7 +867,7 @@ async function accuseBeat(b, advance) {
       if (run !== R.run) return;
       const k = await pickEvidence('Покажи улику, которая это доказывает');
       if (!k) continue;
-      if (k === pr.answer) { advance(); sfx('clue'); haptic('medium'); world.shake(0.25); break; }
+      if (k === pr.answer) { part.proofs = index + 1; advance(); sfx('clue'); haptic('medium'); world.shake(0.25); break; }
       sfx('bad'); haptic('rigid');
       await present({ who: b.who, shot: b.shot, anim: 'no', ...b.wrongProof, noCount: true });
     }
@@ -790,29 +887,23 @@ async function stampBeat(b) {
 }
 
 // ---------------------------------------------------------------- in-episode notebook & dossier
-function notebook(tab = 'words') {
+function notebook(tab = 'saved') {
   const ov = $('sheet'), el = ov.firstElementChild;
-  const words = Object.keys(ep.words).filter(k => S.words[k]);
-  const wordsHtml = words.length ? words.map(k => {
-    const info = trackedInfo(k), w = S.words[k], d = daysUntil(w);
-    return `<div class="wd"><div><b>${esc(info.form)}</b> <button data-say="${esc(info.form)}">🔊</button><div class="word-ipa">${esc(pronunciation(info.form))}</div><div>${esc(info.ru)}</div><div class="ex">«${esc(info.cloze.text.replace('___', info.form))}»</div></div>
-      <div class="m">${MASTERY[mastery(w)]}<small>${d ? `повтор через ${d} дн.` : 'пора повторить'}</small></div></div>`;
-  }).join('') : '<div class="empty">Подчёркнутые <span style="border-bottom:2px dotted var(--amber)">вот так</span> слова попадут сюда сами.</div>';
   const ev = R.found.size ? [...R.found].map(k => `<div class="ev"><span class="i">${ep.clues[k].icon}</span><span><b>${esc(ep.clues[k].title)}</b><br><small style="color:var(--muted)">${esc(plain(L(ep.clues[k].text)))}</small></span></div>`).join('') : '<div class="empty">Улик пока нет</div>';
-  el.innerHTML = `<div class="hd"><h2>${tab === 'ev' ? '🗂️ Dossier' : '📓 Case notes'}</h2><button class="ib" id="nb-x">✕</button></div>
-    <div class="tabs"><button data-t="words" class="${tab === 'words' ? 'on' : ''}">Слова эпизода · ${words.length}</button><button data-t="saved" class="${tab === 'saved' ? 'on' : ''}">Мои слова · ${Object.keys(S.savedWords).length}</button><button data-t="ev" class="${tab === 'ev' ? 'on' : ''}">Улики · ${R.found.size}</button></div>
-    <div class="bd">${tab === 'words' ? wordsHtml : tab === 'ev' ? ev : ''}</div>`;
+  el.innerHTML = `<div class="hd"><h2>${tab === 'ev' ? '🗂️ Досье' : '📓 Блокнот'}</h2><button class="ib" id="nb-x">✕</button></div>
+    <div class="tabs"><button data-t="saved" class="${tab === 'saved' ? 'on' : ''}">Мои слова · ${Object.keys(S.savedWords).length}</button><button data-t="ev" class="${tab === 'ev' ? 'on' : ''}">Улики · ${R.found.size}</button></div>
+    <div class="bd">${tab === 'ev' ? ev : ''}</div>`;
   ov.classList.remove('hide');
   el.querySelector('#nb-x').onclick = () => ov.classList.add('hide');
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => notebook(b.dataset.t));
-  el.querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(b.dataset.say));
   if (tab === 'saved') renderSavedWords(el.querySelector('.bd'), () => notebook('saved'));
 }
-$('b-note').onclick = () => { sfx('tap'); notebook('words'); };
+$('b-note').onclick = () => { sfx('tap'); notebook(); };
 $('b-ev').onclick = () => { sfx('tap'); notebook('ev'); };
 $('b-home').onclick = async () => {
   sfx('tap');
-  if (await ask('<h2>Выйти из эпизода?</h2><p>Слова, которые ты уже встретил(а), сохранятся. Эпизод начнётся заново.</p>', 'Выйти', 'Остаться')) exit();
+  const message = progressMode === 'local' ? 'Продолжишь с того же места.' : 'Сможешь продолжить, пока мини-приложение открыто.';
+  if (await ask(`<h2>Выйти из эпизода?</h2><p>${message}</p>`, 'Выйти', 'Остаться')) exit();
 };
 
 // ---------------------------------------------------------------- summary
@@ -828,7 +919,7 @@ function finish() {
     <div class="big"><div><b>${pct}%</b><small>понял(а) без перевода</small></div><div><b>${Object.keys(ep.words).length}</b><small>новых слов и фраз</small></div><div><b>🔥 ${days}</b><small>${days === 1 ? 'день' : 'дней'} подряд</small></div></div>
     ${Object.keys(ep.words).map(k => { const w = S.words[k], info = ep.words[k]; return `<div class="wd"><div><b>${esc(info.form)}</b><div class="ex">${esc(info.ru)}</div></div><div class="m">${MASTERY[mastery(w)]}<small>${w ? (daysUntil(w) ? `повтор через ${daysUntil(w)} дн.` : 'пора повторить') : 'не встретилось'}</small></div></div>`; }).join('')}
     ${ep.rel ? `<div class="rel">${ep.rel.map(id => { const n = relOf(id); return `<span style="--c:${ep.chars[id].color}"><b>${esc(ep.chars[id].name)}</b>${'❤️'.repeat(Math.max(0, Math.min(3, n)))}${n <= 0 ? '🤍' : ''}<small>${n > 1 ? 'тепло' : n === 1 ? 'симпатия' : n === 0 ? 'нейтрально' : 'прохладно'}</small></span>`; }).join('')}</div>` : ''}
-    ${hooks.onClub ? '<button class="btn pri demo-club" id="sm-club">Узнать о клубе</button>' : `<div class="teaser">${ep.icon || '🕵'} ${esc(L(ep.teaser))}<div style="font-family:Inter,sans-serif;font-size:13px;color:#d9a7c0;margin-top:4px">${esc(ep.teaserRu)}</div></div>`}
+    ${hooks.onClub ? '<button class="btn pri demo-club" id="sm-club">Узнать о клубе</button>' : `<div class="teaser">${ep.icon || '🕵'} ${esc(L(ep.teaser))}<div style="font-family:Inter,sans-serif;font-size:13px;color:#d9a7c0;margin-top:4px">${esc(L(ep.teaserRu))}</div></div>`}
     <div class="row"><button class="btn" id="sm-nb" style="text-align:center;flex:none">📓</button><button class="btn pri" id="sm-home">Готово</button></div>
     <p style="color:var(--muted);font-size:12px;text-align:center;margin:10px 0 0">Эти слова снова встретятся в следующих эпизодах.</p>`;
   ov.classList.remove('hide');
@@ -837,13 +928,14 @@ function finish() {
     hooks.onClub();
   };
   else playLine(ep.chars.narr.voice, L(ep.teaser));
-  el.querySelector('#sm-nb').onclick = () => notebook('words');
+  el.querySelector('#sm-nb').onclick = () => notebook();
   el.querySelector('#sm-home').onclick = () => { ov.classList.add('hide'); exit(true); };
 }
 
 function exit(completed = false) {
   R.run++; stopLine(); duck(false); ambience(false); hidePop(); clearInterval(R.typing);
   nextLine = null;
+  refreshChat = () => {};
   for (const id of ['card', 'sheet', 'sum', 'ask', 'recap', 'caption', 'stamp', 'phone']) $(id).classList.add('hide');
   $('veil').className = '';
   document.body.classList.remove('flashback');
@@ -873,6 +965,29 @@ export async function prepare(entry, onProgress) {
   return mod;
 }
 
+function episodeLayout(beats) {
+  return JSON.stringify(beats.map(b => [b.type, b.label, b.goto, b.to, b.fx, b.id, b.steps?.map(s => s.do),
+    b.need, b.msgs?.map(m => m.reply?.length || 0), b.frames?.length,
+    b.rounds?.map(r => r.statements.map(s => [s.lie, s.after?.length])), b.proofs?.map(p => p.answer)]));
+}
+
+async function restoreScene(route, i, part, run) {
+  for (const index of route) {
+    if (run !== R.run) return;
+    const beat = ep.beats[index];
+    if (beat.type === 'scene') await world.enter(sceneKey(ep.scenes[beat.to]), beat.shot || 'establish', true, beat.reset);
+    if (beat.type === 'fx') {
+      if (beat.shot) await world.shot(beat.shot, true);
+      if (beat.fx === 'black' || beat.fx === 'clear') $('veil').className = beat.fx === 'black' ? 'black' : '';
+      else if (['quiet', 'restore-music'].includes(beat.fx)) setMusic(beat.fx === 'restore-music' && S.music);
+      else await world.restoreEffect(beat.fx, beat.v);
+    }
+    if (beat.type === 'task') for (const step of beat.steps) await world.restoreEffect('press', step.do);
+  }
+  const beat = ep.beats[i];
+  if (beat.type === 'task') for (const step of beat.steps.slice(0, part.step || 0)) await world.restoreEffect('press', step.do);
+}
+
 async function runEpisode(mod, story, h) {
   ep = mod; hooks = h; world = await getStage(); storyId = story;
   world.checkContext();
@@ -888,18 +1003,47 @@ async function runEpisode(mod, story, h) {
   voiceState.on = S.voice; paintVoice();
   resetRun(); hidePop(); R.run++;
   const run = R.run;
+  lastWho = null; lastPhone = false;
   document.body.classList.add('playing');
   $('top').classList.remove('hide'); $('ep-title').textContent = ep.story; $('ep-part').textContent = `${ep.part} · ${ep.title}`;
   paintLevel();
   const beats = ep.beats;
-  const flags = S.stories[story]?.flags;
-  const progress = episodeProgress(beats, flags, paintProgress);
-  let i = 0;
+  const layout = episodeLayout(beats);
+  const stored = S.checkpoints[ep.id];
+  const checkpoint = stored?.layout === layout && beats[stored.index] ? stored : null;
+  const flags = checkpoint?.flags ?? S.stories[story]?.flags ?? {};
+  const progress = episodeProgress(beats, flags, paintProgress, checkpoint?.progress);
+  const route = checkpoint?.route || [];
+  let i = checkpoint?.index ?? 0, part = checkpoint?.part || {};
+  if (checkpoint) {
+    const state = checkpoint.state;
+    Object.assign(R, state, { found: new Set(state.found), storyFlags: new Set(state.storyFlags) });
+    paintLevel();
+  }
+  const persist = () => {
+    if (run !== R.run) return;
+    const { lines, clean, al, ac, asked, place, placeHelp, relationships, storyFlags, found } = R;
+    S.checkpoints[ep.id] = {
+      layout, route, index: i, part, flags, updated: Date.now(), progress: progress.snapshot(),
+      state: { lines, clean, al, ac, asked, place, placeHelp, relationships, storyFlags: [...storyFlags], found: [...found] },
+    };
+    save();
+  };
+  if (checkpoint) {
+    await restoreScene(route, i, part, run);
+    if (run !== R.run) return;
+  }
   while (i < beats.length && run === R.run) {
     const b = beats[i];
     let go = b.goto;
-    const step = i, update = progress.start(i);
-    const advance = amount => { if (run === R.run && step === i) update(amount); };
+    const step = i, update = progress.start(i, part.units || 0);
+    const advance = (amount = 1) => {
+      if (run !== R.run || step !== i) return;
+      part.units = (part.units || 0) + amount;
+      update(amount);
+      persist();
+    };
+    persist();
     if (b.type === 'branch') go = branchTarget(b, flags);
     else if (b.type === 'line') await present(b);
     else if (b.type === 'choice') {
@@ -908,17 +1052,17 @@ async function runEpisode(mod, story, h) {
       applyChoice(option);
       go = option.goto;
     }
-    else if (b.type === 'chat') await chatBeat(b, advance);
-    else if (b.type === 'recap') await recapBeat(b, advance);
+    else if (b.type === 'chat') await chatBeat(b, advance, part);
+    else if (b.type === 'recap') await recapBeat(b, advance, part);
     else if (b.type === 'scene') await sceneBeat(b);
     else if (b.type === 'clue') await openClue(b.id);
-    else if (b.type === 'accuse') await accuseBeat(b, advance);
+    else if (b.type === 'accuse') await accuseBeat(b, advance, part);
     else if (b.type === 'stamp') await stampBeat(b);
     else if (b.type === 'explore') await exploreBeat(b, advance);
-    else if (b.type === 'interrogate') await interrogateBeat(b, advance);
+    else if (b.type === 'interrogate') await interrogateBeat(b, advance, part, persist);
     else if (b.type === 'recall') await recallBeat(b);
-    else if (b.type === 'task') await taskBeat(b, advance);
-    else if (b.type === 'decode') await decodeBeat(b);
+    else if (b.type === 'task') await taskBeat(b, advance, part);
+    else if (b.type === 'decode') await decodeBeat(b, part, persist);
     else if (b.type === 'fx') await fxBeat(b);
     else if (b.type === 'end') {
       progress.finish();
@@ -926,8 +1070,13 @@ async function runEpisode(mod, story, h) {
     }
     if (run !== R.run) return;
     progress.complete(i);
-    await maybeAdjust();
+    route.push(i);
     i = progress.next(i, go);
+    part = {};
+    persist();
+    const asked = R.asked;
+    await maybeAdjust();
+    if (asked !== R.asked) persist();
   }
 }
 

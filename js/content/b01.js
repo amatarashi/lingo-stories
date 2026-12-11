@@ -7,7 +7,7 @@ export default {
   title: 'Coffee & Lies',
   part: 'Case 1 · Part 1',
   teaser: { a1: 'Who is O. Blackwood? Find out in Part 2.', a2: 'Why was Blackwood\'s umbrella in the café? Find out in Part 2.', b1: 'What was Reyes\'s own partner doing at The Gull that night? Find out in Part 2.' },
-  teaserRu: 'Что делал зонт Блэквуда в кафе? Узнаем во второй части.',
+  teaserRu: { a1: "Кто такой О. Блэквуд? Узнай во второй части.", a2: "Почему зонт Блэквуда оказался в кафе? Узнай во второй части.", b1: "Что делал собственный партнёр Рейес той ночью в «Голубе»? Узнай во второй части." },
 
   words: {
     till: { ru: 'касса (ящик для денег)', form: 'till', cloze: { text: 'The money was in the ___.', ru: 'Деньги были в кассе.' } },
@@ -79,9 +79,9 @@ export default {
       text: { a1: 'You are my new intern, right?', a2: 'So you\'re the new intern they sent me?', b1: 'So you\'re the intern they sent me. Don\'t make me regret this.' },
       ru: { a1: 'Ты мой новый стажёр, да?', a2: 'Значит, ты новый стажёр, которого мне прислали?', b1: 'Значит, это тебя мне прислали в стажёры. Не заставь меня пожалеть.' } },
 
-    { type: 'choice', prompt: { a1: 'What do you say?', a2: 'What do you say?', b1: 'Your move.' }, options: [
-      { text: { a1: 'Sorry! The bus was late.', a2: 'Sorry, the bus was late.', b1: 'Sorry. The bus had other plans.' }, ru: 'Извините, автобус опоздал.', goto: 'c1-sorry' },
-      { text: { a1: 'Yes. I am ready to work.', a2: 'Yes. I\'m ready to start.', b1: 'Yes. And I\'m ready when you are.' }, ru: 'Да. Я готов(а) работать.', goto: 'c1-ready' },
+    { type: 'choice', prompt: { a1: 'What do you say?', a2: 'What do you say?', b1: 'Your move.' }, promptRu: { a1: "Что скажешь?", a2: "Что скажешь?", b1: "Твой ход." }, options: [
+      { text: { a1: 'Sorry! The bus was late.', a2: 'Sorry, the bus was late.', b1: 'Sorry. The bus had other plans.' }, ru: { a1: "Извините, автобус опоздал.", a2: "Извини, автобус опоздал.", b1: "Извини. У автобуса были другие планы." }, goto: 'c1-sorry' },
+      { text: { a1: 'Yes. I am ready to work.', a2: 'Yes. I\'m ready to start.', b1: 'Yes. And I\'m ready when you are.' }, ru: { a1: "Да. Я готов работать.", a2: "Да. Готов начать работу.", b1: "Да, и я готов, когда ты будешь." }, goto: 'c1-ready' },
     ] },
     { label: 'c1-sorry', type: 'line', who: 'reyes', shot: 'reyes', anim: 'no', mood: 'cool',
       text: { a1: 'Criminals do not wait for buses.', a2: 'Criminals don\'t wait for buses, kid.', b1: 'Criminals don\'t care about bus timetables, kid.' },
@@ -112,7 +112,7 @@ export default {
 
     { type: 'explore', views: ['search-left', 'search-center', 'search-counter', 'search-entry'], clues: ['till', 'receipt', 'umbrella', 'camera', 'apron'], need: ['receipt', 'apron', 'camera'],
       hint: { a1: 'Find three clues. Tap the ? marks.', a2: 'Tap the ? marks to examine things. You need three clues.', b1: 'Tap anything that looks suspicious. Three solid clues should do it.' },
-      hintRu: 'Нажимай на «?», чтобы осмотреть предметы. Нужно три улики.' },
+      hintRu: { a1: "Найди три улик. Нажимай на значки «?».", a2: "Нажмите на знаки ?, чтобы осмотреть предметы. Вам нужны три улики.", b1: "Нажимайте на всё, что кажется подозрительным. Трёх надёжных улик должно хватить." } },
 
     { type: 'line', who: 'reyes', shot: 'reyes', anim: 'yes', mood: 'smile',
       text: { a1: 'Not bad! Now we talk to Tom. He works here.', a2: 'Not bad at all. Now let\'s talk to Tom, the barista.', b1: 'Not bad, intern. Now it\'s time for a little chat with Tom, our barista.' },
@@ -122,9 +122,9 @@ export default {
       text: { a1: 'Me? Again? I told the police everything!', a2: 'M-me? Again? I already told the police everything!', b1: 'M-me? Again? Look, I\'ve already told the police everything I know!' },
       ru: { a1: 'Я? Опять? Я всё рассказал полиции!', a2: 'Я-я? Опять? Я уже всё рассказал полиции!', b1: 'Я-я? Опять? Слушайте, я уже рассказал полиции всё, что знаю!' } },
 
-    { type: 'choice', prompt: { a1: 'How do you talk to Tom?', a2: 'How do you talk to Tom?', b1: 'Good cop or bad cop?' }, options: [
-      { text: { a1: 'Relax, Tom. We just want to talk.', a2: 'Relax, Tom. We just want to talk.', b1: 'Easy, Tom. Nobody\'s accusing you of anything.' }, ru: 'Расслабься, Том. Мы просто поговорим.', goto: 'c2-good' },
-      { text: { a1: 'Sit down, Tom. Now.', a2: 'Sit down, Tom. And tell the truth.', b1: 'Sit. Down. And this time, try the truth.' }, ru: 'Сядь, Том. И говори правду.', goto: 'c2-bad' },
+    { type: 'choice', prompt: { a1: 'How do you talk to Tom?', a2: 'How do you talk to Tom?', b1: 'Good cop or bad cop?' }, promptRu: { a1: "Как поговоришь с Томом?", a2: "Как поговоришь с Томом?", b1: "Хороший или плохой полицейский?" }, options: [
+      { text: { a1: 'Relax, Tom. We just want to talk.', a2: 'Relax, Tom. We just want to talk.', b1: 'Easy, Tom. Nobody\'s accusing you of anything.' }, ru: { a1: "Спокойно, Том. Мы просто хотим поговорить.", a2: "Спокойно, Том. Мы просто хотим поговорить.", b1: "Ладно, Том. Никто тебя не обвиняет в чём-либо." }, goto: 'c2-good' },
+      { text: { a1: 'Sit down, Tom. Now.', a2: 'Sit down, Tom. And tell the truth.', b1: 'Sit. Down. And this time, try the truth.' }, ru: { a1: "Сядь, Том. Сейчас же.", a2: "Сидишь? Скажи правду.", b1: "Садись. Садись. И на этот раз скажи правду." }, goto: 'c2-bad' },
     ] },
     { label: 'c2-good', type: 'line', who: 'tom', shot: 'tom', anim: 'yes', mood: 'nervous',
       text: { a1: 'OK... Thank you. Ask me.', a2: 'OK... thanks. What do you want to know?', b1: 'Right... thanks. Fire away, I guess.' },
@@ -134,8 +134,8 @@ export default {
       ru: { a1: 'Ладно, ладно! Не кричите!', a2: 'Ладно, ладно! Не надо кричать!', b1: 'Ладно, ладно! Не надо орать!' } },
 
     { label: 'brief', type: 'line', who: 'reyes', shot: 'over-tom', anim: 'talk',
-      text: { a1: 'Listen to Tom. If he lies, press Compare and show a clue.', a2: 'Listen carefully. If Tom lies, press Compare and pick the right clue.', b1: 'Listen closely. Use Compare to check what Tom says against the evidence.' },
-      ru: { a1: 'Слушай Тома. Если он врёт, нажми Compare и покажи улику.', a2: 'Слушай внимательно. Если Том врёт, нажми Compare и выбери нужную улику.', b1: 'Слушай внимательно. Нажми Compare, чтобы сверить слова Тома с уликами.' } },
+      text: { a1: 'Listen to Tom. Show a clue if it proves him wrong.', a2: 'Read what Tom says. If a clue shows that a statement is false, show it to him.', b1: 'Listen closely. Challenge a statement if you have evidence that proves it false.' },
+      ru: { a1: 'Слушай Тома. Покажи улику, если она опровергает его слова.', a2: 'Прочитай, что говорит Том. Если улика показывает, что его слова неверны, предъяви её.', b1: 'Внимательно слушай. Оспорь конкретное показание, если у тебя есть доказательство.' } },
 
     { type: 'interrogate', who: 'tom', shot: 'tom', rounds: [
       { statements: [
@@ -181,10 +181,10 @@ export default {
       text: { a1: 'So. Who took the money? What do you think?', a2: 'So, intern. Who took the money?', b1: 'So, intern, who\'s got the cash?' },
       ru: { a1: 'Итак. Кто взял деньги? Как думаешь?', a2: 'Итак, стажёр. Кто взял деньги?', b1: 'Итак, стажёр, у кого деньги?' } },
 
-    { type: 'choice', prompt: { a1: 'Who took the money?', a2: 'Who took the money?', b1: 'Make the call.' }, options: [
-      { text: { a1: 'Tom.', a2: 'It was Tom.', b1: 'Tom did it.' }, ru: 'Это Том.', goto: 'r-tom' },
-      { text: { a1: 'The man with the umbrella.', a2: 'The man with the umbrella.', b1: 'Mr. Umbrella, obviously.' }, ru: 'Мужчина с зонтом.', goto: 'r-man' },
-      { text: { a1: 'We don\'t know yet.', a2: 'We don\'t know yet.', b1: 'Too early to tell.' }, ru: 'Мы пока не знаем.', goto: 'r-unknown' },
+    { type: 'choice', prompt: { a1: 'Who took the money?', a2: 'Who took the money?', b1: 'Make the call.' }, promptRu: { a1: "Кто взял деньги?", a2: "Кто взял деньги?", b1: "Прими решение." }, options: [
+      { text: { a1: 'Tom.', a2: 'It was Tom.', b1: 'Tom did it.' }, ru: { a1: "Том.", a2: "Это был Том.", b1: "Тома и совершили это дело." }, goto: 'r-tom' },
+      { text: { a1: 'The man with the umbrella.', a2: 'The man with the umbrella.', b1: 'Mr. Umbrella, obviously.' }, ru: { a1: "Мужчина с зонтом.", a2: "Мужчина с зонтом.", b1: "Конечно, «Господин Зонт»." }, goto: 'r-man' },
+      { text: { a1: 'We don\'t know yet.', a2: 'We don\'t know yet.', b1: 'Too early to tell.' }, ru: { a1: "Мы пока не знаем.", a2: "Мы пока не знаем.", b1: "Слишком рано судить." }, goto: 'r-unknown' },
     ] },
 
     { label: 'r-tom', type: 'line', who: 'reyes', shot: 'reyes', anim: 'no',

@@ -8,7 +8,7 @@ export default {
   icon: '📻',
   mood: 'arctic',
   teaser: { a1: 'Who is on channel nine? Find out in Episode 2.', a2: 'Who is talking on channel nine? Episode 2 is coming soon.', b1: 'Who\'s talking on a channel that\'s been dead for years? Episode 2 is coming soon.' },
-  teaserRu: 'Кто говорит на девятом канале? Узнаешь во втором эпизоде.',
+  teaserRu: { a1: "Кто на девятом канале? Узнаешь во втором эпизоде.", a2: "Кто говорит по каналу девять? Второй эпизод скоро выйдет.", b1: "Кто говорит по каналу, который молчит уже много лет? Эпизод 2 выходит совсем скоро." },
 
   words: {
     'wake up': { ru: 'проснуться', form: 'wake up', cloze: { text: 'It\'s eight o\'clock. Time to ___!', ru: 'Восемь часов. Пора просыпаться!' } },
@@ -79,9 +79,9 @@ export default {
       text: { a1: 'Outside it is minus forty. The power is low.', a2: 'It\'s minus forty outside, and the power is low.', b1: 'It\'s minus forty outside, and we\'re running on emergency power.' },
       ru: { a1: 'Снаружи минус сорок. Энергии мало.', a2: 'Снаружи минус сорок, и энергии мало.', b1: 'Снаружи минус сорок, и мы на аварийном питании.' } },
 
-    { type: 'choice', prompt: { a1: 'What do you ask?', a2: 'What do you ask?', b1: 'What do you ask first?' }, options: [
-      { text: { a1: 'Where is everyone?', a2: 'Where is everyone?', b1: 'Where is everybody?' }, ru: 'Где все?', goto: 'q-where' },
-      { text: { a1: 'Who are you?', a2: 'Who are you, exactly?', b1: 'Hold on. Who are you?' }, ru: 'А ты кто?', goto: 'q-who' },
+    { type: 'choice', prompt: { a1: 'What do you ask?', a2: 'What do you ask?', b1: 'What do you ask first?' }, promptRu: { a1: "Что спросишь?", a2: "Что спросишь?", b1: "Что спросишь сначала?" }, options: [
+      { text: { a1: 'Where is everyone?', a2: 'Where is everyone?', b1: 'Where is everybody?' }, ru: { a1: "Где все?", a2: "Где все?", b1: "Где каждый из вас?" }, goto: 'q-where' },
+      { text: { a1: 'Who are you?', a2: 'Who are you, exactly?', b1: 'Hold on. Who are you?' }, ru: { a1: "Ты кто такой?", a2: "Кто ты именно?", b1: "Подожди. Кто ты такой?" }, goto: 'q-who' },
     ] },
     { label: 'q-where', type: 'line', who: 'aria', shot: 'screen',
       text: { a1: 'They went to Station Nord. Three days ago.', a2: 'The team left for Station Nord three days ago.', b1: 'The team left for Station Nord three days ago. All five of them.' },
@@ -98,7 +98,7 @@ export default {
 
     { type: 'explore', views: ['search-wall', 'search-room'], clues: ['logbook', 'photo', 'mug', 'window'], need: ['logbook', 'photo', 'mug'], countLabel: 'Найдено', doneToast: '🔎 Комната осмотрена',
       hint: { a1: 'Tap the ? marks. Find three things.', a2: 'Tap the ? marks to look at things. Find three.', b1: 'Tap anything that looks interesting. Three things should tell you enough.' },
-      hintRu: 'Нажимай на «?», чтобы осмотреть предметы. Нужно три.' },
+      hintRu: { a1: "Нажми на знаки «?». Найди три вещи.", a2: "Нажми на знаки «?», чтобы осмотреть предметы. Найди три.", b1: "Нажимай на то, что кажется интересным. Три вещей должны дать тебе достаточно информации." } },
 
     { type: 'line', who: 'aria', shot: 'screen',
       text: { a1: 'We need help. We must send a [signal] on the [radio].', a2: 'We need help. Let\'s send a [signal] on the [radio].', b1: 'We need help, and the [radio] is our only way to send a [signal].' },
@@ -127,9 +127,9 @@ export default {
       ru: { a1: 'Это Майя Чен со станции Норд. Ты меня слышишь?', a2: 'Это Майя Чен, станция Норд. Меня кто-нибудь слышит?', b1: 'Это Майя Чен со станции Норд. Меня кто-нибудь слышит? Приём.' },
       options: ['hear', 'eat', 'open'] },
 
-    { type: 'choice', prompt: { a1: 'Answer Maya.', a2: 'Answer Maya.', b1: 'Pick up the mic.' }, options: [
-      { text: { a1: 'Yes! I can hear you!', a2: 'Yes! I can hear you. Over.', b1: 'Yes, loud and clear. Over.' }, ru: 'Да! Я тебя слышу!', goto: 'm-calm', flag: 'calm' },
-      { text: { a1: 'Help! Please help me!', a2: 'Help! Please, I need help!', b1: 'Help! Please, I\'m alone here!' }, ru: 'Помогите! Пожалуйста!', goto: 'm-panic', flag: 'panic' },
+    { type: 'choice', prompt: { a1: 'Answer Maya.', a2: 'Answer Maya.', b1: 'Pick up the mic.' }, promptRu: { a1: "Ответь Майе.", a2: "Ответь Майе.", b1: "Возьми микрофон." }, options: [
+      { text: { a1: 'Yes! I can hear you!', a2: 'Yes! I can hear you. Over.', b1: 'Yes, loud and clear. Over.' }, ru: { a1: "Да! Я тебя слышу!", a2: "Да! Я тебя слышу. Конец связи.", b1: "Да, чётко и ясно. Конец связи." }, goto: 'm-calm', flag: 'calm' },
+      { text: { a1: 'Help! Please help me!', a2: 'Help! Please, I need help!', b1: 'Help! Please, I\'m alone here!' }, ru: { a1: "Помогите! Пожалуйста, помогите мне!", a2: "Помогите! Мне нужна помощь!", b1: "Помогите! Я здесь один!" }, goto: 'm-panic', flag: 'panic' },
     ] },
     { label: 'm-calm', type: 'line', who: 'maya', shot: 'radio',
       text: { a1: 'Good! You are calm. That is great. Who are you?', a2: 'Oh, thank God. You sound calm. Who is this?', b1: 'Thank God. You sound calm enough. Who am I talking to?' },

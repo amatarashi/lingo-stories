@@ -1,13 +1,12 @@
 // App shell: first run, home ("series"), story screen with episodes, shared notebook, profile. Episodes run in play/player.js.
 import { STORIES, storyById, epStatus, storyNext, storyDone } from './content/catalog.js';
 import { IS_DEMO } from './content/edition.js';
-import { S, save, dueWords, mastery, MASTERY, daysUntil, streakNow, freezeLeft, playedToday, wordStats, weeklyClean, skipDay, resetAll, dayNum, progressMode, setProgressMode } from './engine/vocab.js';
-import { registerWords, trackedInfo } from './engine/lex.js';
-import { unlock, sfx, speak } from './engine/sound.js';
+import { S, save, dueWords, streakNow, freezeLeft, playedToday, wordStats, weeklyClean, skipDay, resetAll, dayNum, progressMode, setProgressMode } from './engine/vocab.js';
+import { registerWords } from './engine/lex.js';
+import { unlock, sfx } from './engine/sound.js';
 import { voiceState } from './engine/voice.js';
 import { LEVEL_NAME } from './engine/text.js';
 import * as player from './play/player.js';
-import { pronunciation } from './engine/pronunciation.js';
 import { renderSavedWords } from './play/saved-words.js';
 
 const tg = window.Telegram?.WebApp;
@@ -29,8 +28,6 @@ const STORY_ICON = { a: '🛰', b: '🕵', c: '🏡', d: '🎧' };
 
 // all written episodes register their words, so the notebook can show every word the player has met
 const wordsReady = Promise.all(STORIES.flatMap(s => s.episodes).filter(e => e.load).map(e => e.load().then(m => registerWords(m.default.words, m.default.id)).catch(() => {})));
-const epOfWord = {};
-wordsReady.then(() => STORIES.flatMap(s => s.episodes).forEach(e => e.load?.().then(m => { for (const k in m.default.words) epOfWord[k] = e; })));
 
 let current = 'home', storyId = null;
 function show(name, arg) {
@@ -105,12 +102,15 @@ const clubNote = `<section class="panel club-note" id="club-info" aria-labelledb
 </section>`;
 function renderStory() {
   const s = storyById(storyId), next = storyNext(s), st = epStatus(next);
+  const resume = s.episodes.filter(e => e.load && S.checkpoints[e.id]?.progress?.percent > 0)
+    .sort((a, b) => S.checkpoints[b.id].updated - S.checkpoints[a.id].updated)[0];
   const rows = s.episodes.map(e => {
     const es = epStatus(e), r = S.eps[e.id];
+    const saved = e.load && S.checkpoints[e.id]?.progress?.percent;
     return `<button class="er ${es}" data-ep="${e.id}"><span class="no">${es === 'done' ? '✓' : e.n}</span>
-      <span class="tx"><b>${esc(e.title)}</b><small>${esc(e.about)}${r?.pct != null ? ` · без перевода ${r.pct}%` : ''}</small></span><span class="st">${STATUS[es]}</span></button>`;
+      <span class="tx"><b>${esc(e.title)}</b><small>${esc(e.about)}${r?.pct != null ? ` · без перевода ${r.pct}%` : ''}</small></span><span class="st">${saved ? `Продолжить · ${saved}%` : STATUS[es]}</span></button>`;
   }).join('') + (IS_DEMO ? '' : '<div class="er soon"><span class="no">…</span><span class="tx"><b>Новые эпизоды скоро</b><small>сериал продолжается</small></span></div>');
-  const label = st === 'club' ? 'Узнать о клубе' : st === 'open' ? `▶ Играть: ${s.unit.toLowerCase()} ${next.n}` : st === 'done' ? (IS_DEMO ? '↻ Пройти ещё раз' : '↻ Пройти последний ещё раз') : 'Новые эпизоды скоро';
+  const label = resume ? `▶ Продолжить: ${s.unit.toLowerCase()} ${resume.n}` : st === 'club' ? 'Узнать о клубе' : st === 'open' ? `▶ Играть: ${s.unit.toLowerCase()} ${next.n}` : st === 'done' ? (IS_DEMO ? '↻ Пройти ещё раз' : '↻ Пройти последний ещё раз') : 'Новые эпизоды скоро';
   $('story').innerHTML = `<div class="hero" style="--acc:${s.accent}"><img src="${s.poster}" alt=""><div class="sh"></div>
       <button class="ib back" id="st-back">←</button>
       <div class="in wrap"><div class="gen">${esc(s.genre)}</div><div class="nm2" style="font-family:${s.font}">${esc(s.title)}${s.sub ? `<small>${esc(s.sub.toUpperCase())}</small>` : ''}</div></div></div>
@@ -122,14 +122,14 @@ function renderStory() {
       ${rows ? `<h3 class="sec">${esc(s.season)}</h3><div class="eps">${rows}</div>` : ""}
       ${IS_DEMO ? clubNote : ""}
     </div>
-    <div class="cta" style="--acc:${s.accent}"><button class="btn" id="st-play" ${st === 'soon' ? 'disabled' : ''}>${label}</button></div>`;
+    <div class="cta" style="--acc:${s.accent}"><button class="btn" id="st-play" ${st === 'soon' && !resume ? 'disabled' : ''}>${label}</button></div>`;
   $('st-back').onclick = () => { sfx('tap'); show('home'); };
   $('story').querySelectorAll('button[data-ep]').forEach(b => b.onclick = () => {
     const e = s.episodes.find(x => x.id === b.dataset.ep), es = epStatus(e);
     if (es === 'open' || (es === 'done' && e.load)) start(e);
     else player.toast('✍️ Этот эпизод ещё пишется', 2200);
   });
-  $('st-play').onclick = st === 'club' ? showClub : () => start(st === 'done' ? s.episodes.filter(e => e.load).pop() : next);
+  $('st-play').onclick = st === 'club' ? showClub : () => start(resume || (st === 'done' ? s.episodes.filter(e => e.load).pop() : next));
 }
 
 // ---------------------------------------------------------------- loading + playing
@@ -150,10 +150,11 @@ async function start(entry) {
   const s = storyById(entry.story);
   const ld = $('loading');
   ld.style.setProperty('--acc', s.accent);
+  const saved = S.checkpoints[entry.id]?.progress?.percent;
   ld.innerHTML = `<img src="${s.poster}" alt=""><div class="sh"></div><div class="in">
     <div class="nm2" style="font-family:${s.font}">${esc(s.title)}</div><div class="ep3">${s.unit} ${entry.n} · ${esc(entry.title)}</div>
     <div class="pb"><i id="ld-bar"></i></div><div class="tip">${TIPS[Math.random() * TIPS.length | 0]}</div>
-    <button class="btn pri hide" id="ld-go">▶ Начать</button></div>`;
+    <button class="btn pri hide" id="ld-go">${saved ? `▶ Продолжить с ${saved}%` : '▶ Начать'}</button></div>`;
   ld.classList.remove('hide');
   const showError = error => {
     console.error(error);
@@ -178,28 +179,11 @@ async function start(entry) {
 }
 
 // ---------------------------------------------------------------- notebook (all stories)
-let nbFilter = 'all';
 function renderNotes() {
-  const all = Object.entries(S.words).filter(([k]) => trackedInfo(k));
-  const by = { all: () => true, due: ([, w]) => daysUntil(w) === 0, hard: ([, w]) => w.help >= 2 || (w.help > 0 && mastery(w) === 0) };
-  for (const s of STORIES) by[s.id] = ([k, w]) => (epOfWord[k]?.story || w.src?.[0]?.toLowerCase()) === s.id;
-  const list = all.filter(by[nbFilter] || by.all).sort((a, b) => b[1].last - a[1].last);
-  const counts = {}; for (const f in by) counts[f] = all.filter(by[f]).length;
-  counts.saved = Object.keys(S.savedWords).length;
-  const flt = [['all', 'Все'], ['saved', 'Мои слова'], ['due', '🔁 Повторить'], ['hard', '😬 Сложные'], ...STORIES.map(s => [s.id, `${STORY_ICON[s.id]} ${s.title}`])];
   $('notes').innerHTML = `<div class="wrap">
-    <div class="ttl">📓 Блокнот</div><p class="sub2">Слова и фразы из всех историй. Они снова встретятся в сюжете.</p>
-    <div class="flt">${flt.map(([k, n]) => `<button data-f="${k}" class="${nbFilter === k ? 'on' : ''}">${n} · ${counts[k] ?? 0}</button>`).join('')}</div>
-    <div class="wl">${nbFilter === 'saved' ? '' : list.length ? list.map(([k, w]) => {
-      const info = trackedInfo(k), d = daysUntil(w), e = epOfWord[k], s = e && storyById(e.story);
-      return `<div class="wd"><div><b>${esc(info.form)}</b> <button data-say="${esc(info.form)}">🔊</button><div class="word-ipa">${esc(pronunciation(info.form))}</div><div>${esc(info.ru)}</div>
-        ${info.cloze ? `<div class="ex">«${esc(info.cloze.text.replace('___', info.form))}»</div>` : ''}${s ? `<span class="src">${STORY_ICON[s.id]} ${esc(s.title)}, ${s.unit.toLowerCase()} ${e.n}</span>` : ''}</div>
-        <div class="m">${MASTERY[mastery(w)]}<small>${d ? `повтор через ${d} дн.` : 'пора повторить'}</small></div></div>`;
-    }).join('') : `<div class="empty">${all.length ? 'Здесь пусто. Попробуй другой фильтр.' : 'Пока пусто. Подчёркнутые <span style="border-bottom:2px dotted var(--amber)">вот так</span> слова из историй попадут сюда сами.'}</div>`}</div>
+    <div class="ttl">📓 Мои слова</div><div class="wl"></div>
   </div>`;
-  $('notes').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { nbFilter = b.dataset.f; sfx('tap'); renderNotes(); });
-  $('notes').querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(b.dataset.say));
-  if (nbFilter === 'saved') renderSavedWords($('notes').querySelector('.wl'), renderNotes);
+  renderSavedWords($('notes').querySelector('.wl'), renderNotes);
 }
 
 // ---------------------------------------------------------------- profile
