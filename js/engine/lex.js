@@ -293,10 +293,24 @@ const G = {
   tonight: 'сегодня вечером', totally: 'полностью, совсем', tray: 'поднос', treat: 'обращаться (how is it treating you? — как тебе?)',
   ur: 'твой / ты (your / you\'re, в переписке)', velvet: 'бархат (Velvet Static — название группы)', wall: 'стена', watch: 'смотреть (watch where you\'re going — смотри, куда идёшь)',
   well: 'ну…; хорошо', white: 'белый', ruin: 'испортить (ruined — испорчен)', selfie: 'селфи', without: 'без', yeah: 'ага, да (разг.)', yourself: 'себя (make yourself at home — будь как дома)',
+  // Camden recording and interview vocabulary
+  accept: 'принимать, соглашаться', alley: 'переулок', alongside: 'рядом с, вместе с',
+  appreciate: 'ценить; быть благодарным', approve: 'одобрять, утверждать', attention: 'внимание',
+  blown: 'сдутый, раздутый; blown out of proportion: преувеличенный',
+  break: 'перерыв, пауза; ломать', breath: 'вдох, дыхание', broadcast: 'эфир, трансляция',
+  burst: 'всплеск; внезапно разразиться', comment: 'комментарий', company: 'компания (keep someone company: побыть с кем-то)',
+  discuss: 'обсуждать', edit: 'монтаж; редактировать', edited: 'смонтированный, отредактированный',
+  expect: 'ожидать', explain: 'объяснять', feedback: 'отзыв, обратная связь', film: 'снимать; фильм',
+  flip: 'переключить; перевернуть', harshly: 'резко, жёстко', intro: 'вступление', isolate: 'изолировать, выделять отдельно',
+  judge: 'судить, оценивать', listener: 'слушатель', lower: 'опустить; сделать тише',
+  publish: 'опубликовать', rather: 'скорее (would rather: предпочёл бы)', reverse: 'обратная сторона; обратить',
+  rumour: 'слух', select: 'выбирать', sheet: 'лист', skip: 'пропустить', spend: 'проводить время; тратить',
+  spin: 'подать по-своему; поворот', splice: 'склеить, смонтировать', vocal: 'вокал; вокальный',
 };
 
 // irregular and contracted forms
 const FORMS = {
+  expecting: 'expect', explained: 'explain', filming: 'film', flips: 'flip', published: 'publish', rumours: 'rumour', sang: 'sing', spliced: 'splice', spoke: 'speak', "it'll": 'это будет (it will)',
   "there'll": 'будет (there will)', "we'll": 'мы будем (we will)',
   "breakfast's": 'завтрак (breakfast is)', "train's": 'поезд (train is)', "sam's": 'Сэма (его)', apologies: 'apology', bags: 'bag', concerts: 'concert',
   clinging: 'cling', creaks: 'creak', floorboards: 'floorboard', glances: 'glance', impressions: 'impression', joking: 'joke', lived: 'live', lives: 'live',

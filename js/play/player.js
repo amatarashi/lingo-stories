@@ -71,12 +71,16 @@ function resetRun() { Object.assign(R, { lines: 0, clean: 0, al: 0, ac: 0, found
 function paintLevel() { for (const b of $('lvl').children) b.classList.toggle('on', b.dataset.l === level()); }
 $('lvl').onclick = e => {
   const l = e.target.dataset?.l; if (!l || l === level()) return;
+  const previous = L(R.line?.text);
   S.level = l; S.auto = false; S.placing = false; S.placed = true; save(); paintLevel(); sfx('tap');
+  const textChanged = previous !== L(R.line?.text);
+  if (textChanged) { stopLine(); hidePop(); }
   if (R.line && $('phone').classList.contains('hide')) {
-    if (!$('card').classList.contains('hide')) R.onLevel?.();
+    if (!$('card').classList.contains('hide')) R.onLevel?.(textChanged);
     else {
       renderLine(R.line, true);
       R.onLevel?.();
+      if (textChanged && !dlg.classList.contains('hidden')) voice(R.line);
     }
   }
   refreshChat();
@@ -329,10 +333,10 @@ function openClue(k) {
       el.querySelector('.ru').classList.toggle('hide', !S.translate);
       el.querySelector('#cl-ru').setAttribute('aria-expanded', S.translate);
     };
-    R.onLevel = paint;
+    const listen = () => c.cue ? sfx(c.cue) : playLine(ep.chars[c.who || 'narr'].voice, L(c.audioText ?? c.text));
+    R.onLevel = changed => { paint(); if (changed && !c.cue) listen(); };
     paint();
     el.querySelector('#cl-ru').onclick = () => { setTranslation(!S.translate); paint(); };
-    const listen = () => c.cue ? sfx(c.cue) : playLine(ep.chars[c.who || 'narr'].voice, L(c.text));
     el.querySelector('#cl-say').onclick = listen;
     el.querySelector('#cl-ok').onclick = () => {
       stopLine();

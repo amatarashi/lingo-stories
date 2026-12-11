@@ -9,9 +9,11 @@ function camdenOffice({ THREE, L, scene, add, box, cyl, mood }, showKit) {
   const basic = o => basicM(THREE, o);
   const press = mood === 'camden-press';
   L.cinematic = L.fastCamera = L.mobileBudget = true;
-  L.spots.kit = { pos: [1.24, 0, -.09], ry: .15, base: 'idle' };
-  L.shots['kit-close'] = fixed([.94, 1.69, 1.82], [1.24, 1.30, -.09]);
-  L.shots.dana = fixed([2.35, 1.81, 1.76], [3, 1.29, -.35]);
+  // The desk begins at x=1.05. Keep Kit and his gestures clear of its left edge.
+  L.spots.kit = { pos: [.44, 0, -.05], ry: .12, base: 'idle' };
+  L.spots.dana = { pos: [3.04, 0, -.69], ry: -.24, base: 'idle', side: -1 };
+  L.shots['kit-close'] = fixed([.30, 1.69, 1.92], [.44, 1.30, -.05]);
+  L.shots.dana = fixed([2.48, 1.81, 1.64], [3.04, 1.29, -.69]);
   L.shots['sienna-office'] = fixed([-.48, 1.76, 3.2], [-1, 1.33, 1.55]);
   const reset = L.fx.reset;
   if (!press) {
@@ -53,7 +55,7 @@ function camdenOffice({ THREE, L, scene, add, box, cyl, mood }, showKit) {
     };
     return;
   }
-  L.spots.host = { pos: [2.83, 0, -.33], ry: -.16, base: 'idle' };
+  L.spots.host = { pos: [2.83, 0, -.69], ry: -.16, base: 'idle' };
   L.clues.brief.visible = false;
   add(box(.88, .009, .47), toon('#2a2534'), 2.35, 1.121, .46, scene);
   const mic = new THREE.Group(); mic.position.set(2.31, 1.13, .47); scene.add(mic);
@@ -71,8 +73,8 @@ function camdenOffice({ THREE, L, scene, add, box, cyl, mood }, showKit) {
   L.fx.press = key => { if (key === 'mic') { live = !live; lamp(); } };
   L.fx.reset = () => { reset(); showKit(true); live = false; lamp(); };
   L.shots.mic = fixed([2.17, 1.99, 1.41], [2.31, 1.14, .47], 44);
-  L.shots.host = fixed([2.62, 1.82, 1.94], [2.83, 1.34, -.33]);
-  L.shots['press-wide'] = fixed([1.98, 2.15, 2.42], [2.08, 1.27, -.12], 61);
+  L.shots.host = fixed([2.62, 1.82, 1.65], [2.83, 1.34, -.69]);
+  L.shots['press-wide'] = fixed([1.52, 2.08, 4.13], [1.63, 1.25, -.36], 66);
 }
 
 function camdenConsole({ THREE, L, add, box }, panel) {

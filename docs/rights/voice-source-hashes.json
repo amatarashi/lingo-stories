@@ -99,6 +99,13 @@
       "recordingsAdded": 140,
       "source": "Kokoro ONNX model and voice bundle listed above",
       "recordedWith": "Repository voice-jobs.mjs and Kokoro ONNX on CPU, encoded with FFmpeg"
+    },
+    {
+      "episodes": ["D-02", "D-03", "D-04", "D-05", "D-06"],
+      "scope": "Level-specific Camden dialogue and evidence, scene instructions, episode teasers, and vocabulary reviews",
+      "recordingsAdded": 158,
+      "source": "Kokoro ONNX model and voice bundle listed above",
+      "recordedWith": "Repository voice-jobs.mjs and Kokoro ONNX on CPU, encoded with FFmpeg"
     }
   ]
 }
