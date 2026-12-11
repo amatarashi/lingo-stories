@@ -616,7 +616,15 @@ async function chatBeat(b, advance, part) {
       paintReplies = null;
       const picked = m.reply[selected];
       const d = document.createElement('div'); d.className = 'bub out';
-      const row = { message: picked, text: d };
+      const text = picked.image ? document.createElement('div') : d;
+      if (picked.image) {
+        const image = document.createElement('img');
+        image.className = 'bub-image';
+        image.src = picked.image.src;
+        image.alt = picked.image.alt;
+        d.append(image, text);
+      }
+      const row = { message: picked, text };
       rows.push(row); paintRow(row); msgs.appendChild(d); scroll();
       explanationRequested = picked.ask;
       if (restored) continue;

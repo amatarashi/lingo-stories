@@ -23,7 +23,7 @@ function harbourTex(evening = false) {
 
 export function buildPuffin(ctx) {
   const { THREE, L, scene, statics, add, place, box, cyl, head, mood } = ctx;
-  const evening = mood === 'evening';
+  const evening = mood === 'evening' || mood === 'party';
   const basic = o => basicM(THREE, o);
   scene.background = new THREE.Color('#e9dcc8');
   scene.fog = new THREE.Fog('#efe2cf', 12, 26);
@@ -82,7 +82,13 @@ export function buildPuffin(ctx) {
   const menuTex = canvasTex(256, 192, (g, w, h) => { g.fillStyle = '#2d3a35'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2ece0'; g.font = 'bold 22px Georgia'; g.fillText('THE PUFFIN', 54, 32); g.font = '16px Georgia'; [['Tea', '£2.20'], ['Coffee', '£2.80'], ['Hot chocolate', '£3.00'], ['Scone & jam', '£2.50'], ['Soup of the day', '£4.50']].forEach(([a, b], i) => { g.fillText(a, 20, 66 + i * 26); g.fillText(b, 190, 66 + i * 26); }); });
   add(new THREE.PlaneGeometry(1.07, 0.8), toonMap(menuTex), 1.3, 2.57, backZ + 0.02);
   // ------------------------------------------------ tables, a sofa corner, books, plants, a guitar case
-  for (const [x, z] of [[-2.6, -1.2], [-1.2, 0.6], [-3.2, 1.6]]) { place('Table_RoundSmall', x, 0, z, 0, 0.5); place('Chair_2', x + 0.6, 0, z, -Math.PI / 2, 0.5); place('Chair_2', x - 0.6, 0, z, Math.PI / 2, 0.5); }
+  let windowTable;
+  for (const [x, z] of [[-2.6, -1.2], [-1.2, 0.6], [-3.2, 1.6]]) {
+    const table = place('Table_RoundSmall', x, 0, z, 0, 0.5);
+    if (x === -2.6) windowTable = table;
+    place('Chair_2', x + 0.6, 0, z, -Math.PI / 2, 0.5);
+    place('Chair_2', x - 0.6, 0, z, Math.PI / 2, 0.5);
+  }
   place('Couch_Small1', 3.9, 0, 1.4, -Math.PI / 2, 0.55); place('Carpet_Round', 3.2, 0.005, 1.4, 0, 0.5);
   place('Bookshelf', -4.3, 0, 0.1, Math.PI / 2, 0.55);
   const bookCols = ['#7a2e2e', '#2e4a6a', '#c9a24a', '#3e6b52', '#5a3e6a', '#b8b0a0'];
@@ -99,10 +105,10 @@ export function buildPuffin(ctx) {
   L.clues.key = key;
 
   // ------------------------------------------------ warm daylight from the harbour window
-  scene.add(new THREE.HemisphereLight('#fff3e0', '#8a7058', 1.7));
-  const sun = new THREE.DirectionalLight('#ffe2b8', 2.2); sun.position.set(-2.5, 4, -8); sun.target.position.set(0, 0, 1); scene.add(sun, sun.target);
+  scene.add(new THREE.HemisphereLight('#fff3e0', '#8a7058', mood === 'party' ? 1.25 : 1.7));
+  const sun = new THREE.DirectionalLight(mood === 'party' ? '#c6caff' : '#ffe2b8', mood === 'party' ? .74 : 2.2); sun.position.set(-2.5, 4, -8); sun.target.position.set(0, 0, 1); scene.add(sun, sun.target);
   if (!MOBILE) { sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 20 }); }
-  for (const x of [-2.0, 0.6]) { const l = new THREE.PointLight('#ffc98a', 2.2, 5, 1.6); l.position.set(x, H - 0.9, -0.5); scene.add(l); const gl = glow('#ffd9a0', 0.8, 0.35); gl.position.set(x, H - 0.85, -0.5); scene.add(gl); }
+  for (const x of [-2.0, 0.6]) { const l = new THREE.PointLight('#ffc98a', mood === 'party' ? 1.15 : 2.2, 5, 1.6); l.position.set(x, H - 0.9, -0.5); scene.add(l); const gl = glow('#ffd9a0', 0.8, 0.35); gl.position.set(x, H - 0.85, -0.5); scene.add(gl); }
   const DUST = MOBILE ? 40 : 90;
   const dp = new Float32Array(DUST * 3); for (let i = 0; i < DUST; i++) dp.set([-3.6 + Math.random() * 3.4, 0.5 + Math.random() * 2, -3.2 + Math.random() * 3], i * 3);
   const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dp, 3));
@@ -122,11 +128,118 @@ export function buildPuffin(ctx) {
     key: () => ({ pos: [2.0, 1.55, -0.9], at: [2.1, 1.05, -1.45], fixed: true, portrait: { pos: [2.0, 1.5, -0.6], at: [2.1, 0.7, -1.6], fixed: true } }),
     'over-kai': () => { const f = head('fiona'), k = head('kai'); return { pos: [f.x + 0.4, f.y + 0.15, f.z + 0.75], at: [k.x, k.y - 0.2, k.z] }; },
   };
+  if (mood === 'coffee') dressCoffee(ctx, windowTable);
+  if (mood === 'party') dressParty(ctx, windowTable);
+}
+
+const fixed = (pos, at, fov = 52) => () => ({ pos, at, fov, fixed: true });
+
+function cupAt(ctx, x, y, z, ceramic) {
+  const { THREE, scene, add, cyl } = ctx;
+  const cup = new THREE.Group();
+  scene.add(cup);
+  cup.position.set(x, y, z);
+  const clay = toon(ceramic);
+  clay.side = THREE.DoubleSide;
+  add(new THREE.CylinderGeometry(.078, .058, .092, 16, 1, true), clay, 0, .058, 0, cup);
+  add(new THREE.TorusGeometry(.076, .004, 6, 18), clay, 0, .104, 0, cup, { rot: [Math.PI / 2, 0, 0] });
+  add(cyl(.108, .108, .014), clay, 0, .008, 0, cup);
+  add(new THREE.TorusGeometry(.031, .009, 6, 14), clay, .079, .062, 0, cup);
+  const liquid = add(cyl(.073, .073, .005), toon('#38221a'), 0, .091, 0, cup);
+  return { cup, liquid };
+}
+
+function dressCoffee(ctx, windowTable) {
+  const { THREE, L, scene, add, box, cyl } = ctx;
+  L.fastCamera = L.mobileBudget = true;
+  L.spots.kai = { pos: [-2.32, 0, -2.22], ry: .27, base: 'idle' };
+  L.spots.fiona = { pos: [1.32, 0, -2.36], ry: -.22, base: 'idle' };
+
+  const menu = new THREE.Group();
+  scene.add(menu);
+  menu.position.set(1.86, 1.075, -1.39);
+  menu.rotation.x = -.12;
+  add(box(.49, .37, .032), toon('#756047'), 0, .18, 0, menu);
+  const print = canvasTex(512, 384, (g, w, h) => {
+    g.fillStyle = '#ede0c5'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#94704e'; g.lineWidth = 5; g.strokeRect(12, 12, w - 24, h - 24);
+    g.fillStyle = '#38453e'; g.font = 'bold 55px Georgia'; g.fillText('The Puffin', 36, 82);
+    g.font = '33px Georgia';
+    ['Tea                        £2.20', 'Coffee                   £2.80', 'Hot chocolate        £3.00'].forEach((row, i) => g.fillText(row, 34, 157 + 74 * i));
+  });
+  add(new THREE.PlaneGeometry(.46, .344), basicM(THREE, { map: print }), 0, .183, .017, menu);
+  L.clues.coffeeMenu = menu;
+  L.shots.coffeeMenu = fixed([1.98, 1.57, -.52], [1.86, 1.22, -1.39], 43);
+
+  const top = new THREE.Box3().setFromObject(windowTable).max.y;
+  const { cup, liquid } = cupAt(ctx, -2.47, top, -1.14, '#e8d0a6');
+  const { cup: samsCup } = cupAt(ctx, -2.78, top, -1.26, '#b8c5a5');
+  const initial = canvasTex(96, 96, (g) => {
+    g.font = 'bold 74px Georgia'; g.textAlign = 'center'; g.fillStyle = '#534335'; g.fillText('S', 48, 76);
+  });
+  add(new THREE.PlaneGeometry(.056, .056), basicM(THREE, { map: initial, transparent: true, depthWrite: false }),
+    .018, .059, .076, samsCup);
+  const drinkColors = { coffee: '#3b2218', tea: '#955525', chocolate: '#b78458' };
+  const cream = add(new THREE.SphereGeometry(.039, 10, 8), toon('#f3e5c7'), 0, .095, 0, cup);
+  cream.scale.y = .55;
+  const milk = new THREE.Group();
+  scene.add(milk); milk.position.set(-2.51, top, -1.42);
+  add(box(.086, .11, .073), toon('#e4dfce'), 0, .057, 0, milk);
+  add(cyl(.023, .023, .013), toon('#759181'), .01, .117, 0, milk);
+  L.fx.serveDrink = kind => {
+    liquid.material.color.set(drinkColors[kind]);
+    cream.visible = kind === 'chocolate';
+    cup.visible = true;
+  };
+  L.fx.reset = () => { cup.visible = false; };
+  L.shots.cup = fixed([-2.63, top + .81, -.12], [-2.62, top + .005, -1.23], 48);
+  L.shots.establish = fixed([-1.85, 1.92, 3.13], [-.75, 1.14, -1.76], 61);
+}
+
+function dressParty(ctx, windowTable) {
+  const { THREE, L, scene, add, box } = ctx;
+  L.fastCamera = L.mobileBudget = true;
+  const top = new THREE.Box3().setFromObject(windowTable).max.y;
+  L.spots.kai = { pos: [-1.95, 0, -2.31], ry: .27, base: 'idle' };
+  L.spots.priya = { pos: [-.66, 0, -2.05], ry: -.1, base: 'idle' };
+  L.spots.fiona = { pos: [.30, 0, -1.72], ry: -.13, base: 'idle' };
+  L.shots.partyWide = fixed([-.83, 1.93, 3.24], [-.83, 1.31, -1.98], 66);
+
+  const dark = new THREE.Color('#a5a9c2');
+  scene.background.copy(dark);
+  scene.fog.color.copy(dark);
+  const lamps = new THREE.Group();
+  scene.add(lamps);
+  const wire = [];
+  for (let i = 0; i < 13; i++) {
+    const x = -3.72 + i * .29;
+    const y = 2.63 - .38 * Math.sin(i / 12 * Math.PI);
+    const bulb = glow(i % 3 === 0 ? '#f5ae68' : '#ffe3a2', .19, .8);
+    bulb.position.set(x, y, -3.26);
+    lamps.add(bulb);
+    wire.push(new THREE.Vector3(x, y + .032, -3.27));
+  }
+  lamps.add(new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(wire),
+    new THREE.LineBasicMaterial({ color: '#584a3c' }),
+  ));
+  const warm = new THREE.PointLight('#ffbb7a', 1.8, 6, 1.6);
+  warm.position.set(-1.85, 2.33, -2.44); scene.add(warm);
+  const cards = toon('#d4aa6e');
+  for (const [x, z, ry] of [[-2.73, -1.1, .2], [-2.58, -1.3, -.35], [-2.47, -1.17, .11]]) {
+    add(box(.08, .008, .112), cards, x, top + .004, z, scene, { rot: [0, ry, 0] });
+  }
+  cupAt(ctx, -2.68, top, -1.28, '#a4b899');
+  const reset = L.fx.reset;
+  let warmGoal = 1.8;
+  L.fx.reset = () => { reset?.(); warm.intensity = warmGoal = 1.8; };
+  L.fx.closeParty = () => { warmGoal = 3.4; if (L.restoring) warm.intensity = warmGoal; };
+  L.anims.push(dt => { warm.intensity = Math.min(warmGoal, warm.intensity + dt * 3); });
 }
 
 // your room upstairs: sloped ceiling, bed, desk, a round window, and a loose floorboard
 export function buildRoom(ctx) {
-  const { THREE, L, scene, statics, add, place, box, cyl } = ctx;
+  const { THREE, L, scene, statics, add, place, box, mood } = ctx;
   const basic = o => basicM(THREE, o);
   scene.background = new THREE.Color('#2a2430');
   scene.fog = new THREE.Fog('#2a2430', 8, 18);
@@ -167,4 +280,77 @@ export function buildRoom(ctx) {
     wide: () => L.shots.establish(),
     diary: () => ({ pos: [0.95, 1.45, 1.82], at: [0.15, -0.2, 0.75], fixed: true, portrait: { pos: [0.75, 1.55, 1.82], at: [0.15, -0.35, 0.6], fixed: true } }),
   };
+  if (mood === 'photograph') dressPhotograph(ctx);
+}
+
+function dressPhotograph(ctx) {
+  const { THREE, L, scene, add, box } = ctx;
+  L.fastCamera = L.mobileBudget = true;
+  const card = new THREE.Group();
+  card.position.set(1.075, .78, -1.62); card.rotation.y = .17; scene.add(card);
+  const face = (width, depth, texture, parent, y, rotation) =>
+    add(new THREE.PlaneGeometry(width, depth), basicM(THREE, { map: texture }), 0, y, 0, parent, { rot: [rotation, 0, 0] });
+  const print = canvasTex(384, 240, (g, w, h) => {
+    g.fillStyle = '#e1c49b'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#9b624c'; g.lineWidth = 5; g.strokeRect(11, 11, w - 22, h - 22);
+    g.fillStyle = '#614a39'; g.font = 'bold 39px Georgia'; g.textAlign = 'center'; g.fillText('HARBOUR VOICES', w / 2, 92);
+    g.font = '22px Georgia'; g.fillText('COLLEGE PROJECT', w / 2, 148); g.fillText('LAST AUTUMN', w / 2, 182);
+  });
+  face(.27, .18, print, card, .003, -Math.PI / 2);
+
+  const book = new THREE.Group();
+  book.position.set(1.48, .788, -1.61); book.rotation.y = -.12; scene.add(book);
+  add(box(.31, .035, .395), toon('#e4caa7'), 0, .02, 0, book);
+  const binding = toon('#833e3a');
+  for (const y of [.006, .043]) add(box(.332, .011, .412), binding, 0, y, 0, book);
+  add(box(.028, .05, .412), binding, -.153, .026, 0, book);
+  const cover = canvasTex(256, 320, (g,w,h) => {
+    g.fillStyle = '#833e3a'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#bb8570'; g.lineWidth = 4; g.strokeRect(18, 16, w - 36, h - 32);
+    g.fillStyle = '#e5c494'; g.font = 'italic 54px Georgia'; g.fillText('S.', 104, 170);
+  });
+  face(.306, .38, cover, book, .05, -Math.PI / 2);
+
+  const photograph = new THREE.Group();
+  const photoX = 1.36, photoY = .845;
+  photograph.position.set(photoX, photoY, -1.575); scene.add(photograph);
+  const front = new THREE.TextureLoader().load(new URL('../../../assets/posters/kinloch-photograph.png', import.meta.url).href);
+  front.colorSpace = THREE.SRGBColorSpace;
+  add(box(.47, .006, .341), toon('#ecdfca'), 0, 0, 0, photograph);
+  face(.47, .341, front, photograph, .0035, -Math.PI / 2);
+  const back = canvasTex(640, 464, (g, w, h) => {
+    g.fillStyle = '#e7d8ba'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#b7a688'; g.lineWidth = 4; g.strokeRect(12, 12, w - 24, h - 24);
+    g.fillStyle = '#475268'; g.font = 'italic 43px Georgia';
+    ['Friday.', 'If the light is on,', 'wait by the side door.', 'Bring the original.', 'S.'].forEach((row, i) => g.fillText(row, 58, 84 + 76 * i));
+  });
+  face(.47, .341, back, photograph, -.0035, Math.PI / 2).rotateZ(Math.PI);
+  Object.assign(L.clues, { festivalCard: card, redBook: book, photograph, photoBack: photograph });
+  L.shots.desk = fixed([1.38, 1.52, -.65], [1.30, .68, -1.60], 49);
+  L.shots.festivalCard = fixed([1.04, 1.23, -1.07], [1.075, .78, -1.62], 44);
+  L.shots.redBook = fixed([1.55, 1.47, -.90], [1.48, .79, -1.61], 42);
+  L.shots.photograph = L.shots.photoBack = fixed([1.36, 1.57, -1.06], [1.36, .86, -1.62], 40);
+
+  let angle = 0;
+  L.fx.reset = () => {
+    photograph.visible = false;
+    photograph.rotation.z = angle = 0;
+    photograph.position.set(photoX, photoY, -1.575);
+  };
+  L.fx.showPhoto = () => {
+    photograph.visible = true;
+    photograph.position.x = L.restoring ? photoX : photoX + .16;
+  };
+  L.fx.press = key => {
+    if (key !== 'photograph') return;
+    angle = Math.PI;
+    if (L.restoring) photograph.rotation.z = angle;
+  };
+  L.anims.push(dt => {
+    photograph.position.x = Math.max(photoX, photograph.position.x - dt * .55);
+    const r = photograph.rotation.z;
+    if (r === angle) return;
+    photograph.rotation.z = Math.min(angle, r + dt * 10);
+    photograph.position.y = photoY + Math.sin(photograph.rotation.z) * .245;
+  });
 }

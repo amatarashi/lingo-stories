@@ -1,43 +1,96 @@
-import previous from './c03.js';
-import { line, choice, option, word } from './episode.js';
+import { levels, word } from './episode.js';
+import { answer, ask, chapter, clue, message, say, scene } from './kinloch.js';
 
-export default {
-  id: 'C-04', story: previous.story, title: 'The Friday Signature', part: 'Chapter 4', icon: '📖',
-  chars: { ...previous.chars, sam: { name: 'Sam', model: 'men_Casual2', voice: 'bm_fable', color: '#c8d5a9' } },
-  rel: previous.rel,
-  scenes: {
-    puffin: previous.scenes.puffin,
-    lighthouse: { loc: 'lighthouse', mood: 'reunion', cast: ['sam', 'kai', 'duncan'] },
-    privateMeeting: { loc: 'lighthouse', mood: 'private-reunion', cast: ['sam', 'duncan'] },
+const room = { loc: 'room', mood: 'photograph', cast: [] };
+const photo = 'assets/posters/kinloch-photograph.png';
+
+function sendPhoto(to, label, reply, followUp, goto) {
+  return {
+    type: 'chat', with: to, title: 'The photograph', label, goto,
+    msgs: [
+      { reply: [{
+        ...answer(['Send the photo.', 'Send the photo and ask about it.', 'Send a copy and ask what they remember.'],
+          ['Отправить фото.', 'Отправить фото и спросить о нём.', 'Отправить копию и спросить, что собеседник помнит.']),
+        image: { src: photo, alt: 'Старая фотография друзей у маяка' },
+      }] },
+      reply,
+      followUp,
+    ],
+  };
+}
+
+export default chapter(4, 'The Photograph', { room }, [
+  scene('room', 'desk', 'Your room · Saturday morning'),
+  say('narr', 'desk',
+    ['You find the red book. Look around the desk.', 'There’s a red book on the desk, just as Priya said. Look at what’s next to it.', 'Priya was right about the red book. Before you open it, take a look at the things someone left beside it.'],
+    ['Вот красная книга. Осмотри стол.', 'На столе лежит красная книга, как и сказала Прия. Посмотри, что рядом.', 'Прия не ошиблась насчёт красной книги. Прежде чем открыть её, посмотри на вещи, которые кто-то оставил рядом.']),
+  { type: 'explore', clues: ['festivalCard', 'redBook'], need: ['festivalCard', 'redBook'], views: ['desk'], countLabel: 'Предметы', doneToast: '📷 Найдена фотография',
+    hint: levels('Look at the card and the red book.', 'Examine the card and the book on the desk.', 'Look over the old card and check inside the cover of the red book.'),
+    hintRu: levels('Осмотри открытку и красную книгу.', 'Рассмотри открытку и книгу на столе.', 'Рассмотри старую открытку и загляни под обложку красной книги.') },
+  { type: 'fx', fx: 'showPhoto', shot: 'redBook' },
+  say('narr', 'photograph',
+    ['A photo falls out. You see Kai and Priya.', 'A photograph slips out. You recognise Kai and Priya standing with someone at the lighthouse.', 'A print slides out from behind the cover. You recognise Kai and Priya beside a third person, with the lighthouse behind them.'],
+    ['Из книги выпадает фото. Ты видишь Кая и Прию.', 'Из книги выскальзывает фотография. На ней Кай и Прия стоят с кем-то у маяка.', 'Из-под обложки выскальзывает снимок. Ты узнаёшь Кая и Прию рядом с третьим человеком. За ними маяк.']),
+  { type: 'task', who: 'narr', shot: 'photograph', targets: ['photograph'], steps: [{
+    do: 'photograph', sound: 'click',
+    text: levels('Turn the photo over.', 'Tap the photograph to turn it over.', 'Turn the photograph over to see if someone wrote on the back.'),
+    ru: levels('Переверни фото.', 'Нажми на фотографию, чтобы её перевернуть.', 'Переверни фотографию и проверь, есть ли надпись на обороте.'),
+  }] },
+  clue('photoBack'),
+  { type: 'decode', who: 'narr', mode: 'word', shot: 'photoBack',
+    text: levels('The {light} is on.', 'If the {light} is on, wait by the side door.', 'The note uses the {light} as a signal to wait by the side door.'),
+    ru: levels('Свет горит.', 'Если горит свет, жди у боковой двери.', 'В записке свет служит сигналом ждать у боковой двери.'),
+    options: ['light', 'book', 'boat'],
   },
-  endTitle: 'Room for one more',
-  teaser: 'Back at the café, Fiona puts out another cup.',
-  teaserRu: 'В кафе Фиона ставит на стол ещё одну чашку.',
-  words: {
-    envelope: previous.words.envelope, keeper: previous.words.keeper,
-    repair: word('repair', 'чинить; ремонт', 'They can ___ the boat.', 'Они могут починить лодку.'),
-    stayovernight: word('stay', 'остаться', 'You can ___ another night.', 'Можешь остаться ещё на ночь.'),
+  ask(
+    ['Who gets the photo?', 'Who do you send the photograph to?', 'Who do you trust with a copy of the photograph?'],
+    ['Кому отправишь фото?', 'Кому ты отправишь фотографию?', 'Кому ты доверишь копию снимка?'],
+    answer(['Send it to Kai.', 'Send it to Kai and ask who’s there.', 'Ask Kai who’s standing beside him in the picture.'],
+      ['Отправить Каю.', 'Отправить Каю и спросить, кто на снимке.', 'Спросить Кая, кто стоит рядом с ним на фото.'], { goto: 'kai-photo', rel: { kai: 1 } }),
+    answer(['Send it to Priya.', 'Send it to Priya and ask why she hid it.', 'Ask Priya why she wanted you to see the picture.'],
+      ['Отправить Прие.', 'Отправить Прие и спросить, зачем она спрятала снимок.', 'Спросить Прию, зачем она хотела показать тебе фотографию.'], { goto: 'priya-photo', rel: { priya: 1 } })),
+  sendPhoto('kai', 'kai-photo',
+    message('kai',
+      ['That’s Sam in the middle. I remember this day.', 'That’s Sam in the middle. He always stood between us in photos.', 'The one between Priya and me is Sam. He always stood in the middle, even when he pretended he didn’t want to be in the picture.'],
+      ['Посередине Сэм. Я помню тот день.', 'Посередине Сэм. На фото он всегда стоял между нами.', 'Между мной и Прией стоит Сэм. Он всегда вставал в середину, даже когда делал вид, что не хочет фотографироваться.']),
+    message('kai',
+      ['We went to the lighthouse to record our voices. The original was a recording.', 'We recorded interviews at the lighthouse. “The original” might be the first recording.', 'We went there to record interviews for college. When Sam wrote “the original”, I think he meant our first recording.'],
+      ['Мы ходили к маяку записывать голоса. Оригинал был аудиозаписью.', 'Мы записывали у маяка интервью. «Оригинал» может означать первую запись.', 'Мы ходили туда записывать интервью для колледжа. Думаю, под «оригиналом» Сэм имел в виду самую первую запись.']),
+    'college'),
+  sendPhoto('priya', 'priya-photo',
+    message('priya',
+      ['The one in the middle is Sam. It was his book.', 'Sam’s the one in the middle. The book was his. I left it there after he went away.', 'The one in the middle is Sam. It was his book, and I put it back in the room after he left. I thought he’d come for it.'],
+      ['Посередине Сэм. Это его книга.', 'Посередине Сэм. Книга была его. Я оставила её там после его отъезда.', 'Посередине Сэм. Книга его. Когда он уехал, я вернула её в комнату. Думала, он за ней придёт.']),
+    message('priya',
+      ['Fiona took that photo. She knows which door he meant.', 'Fiona took the photo. The side door is at the lighthouse. Ask her how to get there.', 'Fiona was behind the camera. The note means the side door at the lighthouse. She knows the way there better than any of us.'],
+      ['Фото сделала Фиона. Она знает, какую дверь он имел в виду.', 'Снимок сделала Фиона. Боковая дверь у маяка. Спроси у неё, как туда дойти.', 'За камерой была Фиона. В записке говорится о боковой двери маяка. Фиона лучше всех знает, как туда добраться.'])),
+  say('narr', 'desk',
+    ['A message from college arrives. Your first project is “Harbour Voices”. That name is on the old card.', 'An email arrives from the college. Your group project is called “Harbour Voices”. You look back at the card on the desk. Same name.', 'Your college sends the details of Monday’s group project. You reach for the old card. It has the same project name printed across the top.'],
+    ['Приходит сообщение из колледжа. Твой первый проект называется «Голоса гавани». Это название на старой открытке.', 'Приходит письмо из колледжа. Ваш групповой проект называется «Голоса гавани». Смотришь на открытку. Там то же название.', 'Колледж присылает детали группового проекта на понедельник. Ты тянешься к старой открытке. Вверху на ней напечатано то же название.'], { label: 'college' }),
+  say('narr', 'festivalCard',
+    ['One more line: “You are using last year’s files.”', 'At the bottom it says your group has been given last year’s project files.', 'Then you read the last line. Your group will be working from the project archive left by last year’s students.'],
+    ['Ещё одна строка: «Вы работаете с прошлогодними файлами».', 'Внизу сказано, что вашей группе передали файлы прошлогоднего проекта.', 'Потом читаешь последнюю строку. Ваша группа будет работать с архивом проекта, который оставили прошлогодние студенты.']),
+  { type: 'end' },
+], {
+  endTitle: 'Bring the original',
+  teaser: levels('What files will you find on Monday?', 'On Monday you’ll see the files from Sam’s project.', 'On Monday, the college is giving you access to what Sam’s group left behind. What will still be there?'),
+  teaserRu: levels('Какие файлы ты найдёшь в понедельник?', 'В понедельник ты увидишь файлы проекта Сэма.', 'В понедельник колледж даст тебе доступ к тому, что оставила группа Сэма. Что ещё сохранилось?'),
+  words: { original: word('original', 'оригинал, исходная версия', 'Bring the ___, please.', 'Принеси оригинал, пожалуйста.') },
+  clues: {
+    festivalCard: {
+      icon: '🎫', title: 'The old card', doc: 'HARBOUR VOICES\nCOLLEGE PROJECT · LAST AUTUMN',
+      text: levels('The card says “Harbour Voices”. It is from last year.', '“Harbour Voices” was a college project last autumn.', 'The card announces a college project from the previous autumn, called “Harbour Voices”.'),
+      ru: levels('На открытке написано «Голоса гавани». Она с прошлого года.', '«Голоса гавани» были проектом колледжа прошлой осенью.', 'На открытке объявление о проекте колледжа «Голоса гавани», который проходил прошлой осенью.'),
+    },
+    redBook: {
+      icon: '📕', title: 'The red book',
+      text: levels('The book has an S inside. Something is under the cover.', 'There’s an S inside the book. A piece of photo paper sticks out from the cover.', 'A small S is written inside the cover. You can just see the white edge of a photograph tucked behind it.'),
+      ru: levels('В книге есть буква S. Под обложкой что-то лежит.', 'Внутри книги буква S. Из-под обложки торчит край фотобумаги.', 'На внутренней стороне обложки маленькая S. Из-за обложки выглядывает белый край фотографии.'),
+    },
+    photoBack: {
+      icon: '📷', title: 'The back of the photo', doc: 'FRIDAY\nIF THE LIGHT IS ON, WAIT BY THE SIDE DOOR.\nBRING THE ORIGINAL.\nS.',
+      text: levels('Friday. Wait at the side door if the light is on. Bring the [original].', 'A note signed S. says to wait at the side door on Friday if the light is on, and to bring the [original].', 'In faded ink, S. says to wait by the side door on Friday if the light is still on. The last line asks for the [original].'),
+      ru: levels('Пятница. Жди у боковой двери, если горит свет. Принеси оригинал.', 'Автор с подписью S. просит в пятницу ждать у боковой двери, если горит свет, и принести оригинал.', 'Выцветшими чернилами написано, что в пятницу надо ждать у боковой двери, если свет ещё горит. В последней строке автор с подписью S. просит принести оригинал.'),
+    },
   },
-  clues: {},
-  beats: [
-    { type: 'scene', to: 'puffin', shot: 'establish', caption: 'The Puffin · Saturday afternoon' },
-    { type: 'branch', flag: 'sharedFerryNote', goto: 'shared' },
-    line('fiona', 'Show me the note.', 'Can I see the note? I know why that date was crossed out.', 'Let me see the note. I think I owe you an explanation about that date.', { a1: "Покажи мне записку.", a2: "Могу ли я посмотреть на записку? Я знаю, почему была зачёркнута дата", b1: "Дай мне посмотреть записку. Думаю, что должен объяснить тебе про эту дату" }, { shot: 'fiona', goto: 'date' }),
-    line('kai', 'Fiona, we read Sam’s note together.', 'Fiona, we opened Sam’s [envelope] together. Can you tell us about the date?', 'Fiona, we read the note together. Sam wanted someone to ask who changed the ferry date.', { a1: "Фиона, мы вместе читали записку Сэма", a2: "Фиона, мы вместе открыли записку. Можешь рассказать, кто изменил дату?", b1: "Фиона, мы вместе прочитали записку. Сэм хотел, чтобы кто-то спросил, кто изменил дату рейса" }, { label: 'shared', shot: 'kai' }),
-    line('fiona', 'I changed it. I got the day wrong.', 'I crossed it out. I wrote down the wrong day for the ferry.', 'It was me. I’d put the wrong date in the book. Sam told Duncan he was staying anyway, so I crossed the entry out.', { a1: "Я изменила. Я ошиблась с днём", a2: "Я зачеркнула запись. Указала неверный день отправления парома.", b1: "Был я. Поставила неправильную дату в книге. Сэм сказал Дункану, что останется, поэтому зачеркнула запись" }, { label: 'date', shot: 'fiona' }),
-    line('fiona', 'Duncan says Sam is at the tower.', 'Duncan says Sam came back last night. He’s at the tower until six.', 'Duncan called this morning. Sam signed the book himself last night, and he’ll be at the tower until six.', { a1: "Дункан говорит, что Сэм находится на башне", a2: "Дункан сказал, что Сэм вернулся вчера вечером. Он будет на башне до шести часов по утру.", b1: "Дункан звонил сегодня утром. Сам Сэм подписал книгу вчера вечером, и он будет на башне до шести часов по утру." }, { shot: 'fiona' }),
-    choice({ text: 'Do you ask Kai to come?', ru: "Позовёшь Кая с собой?" }, option('Come with me, Kai.', 'Пойдём со мной, Кай.', { goto: 'together', rel: { kai: 1 } }),
-      option('I’ll go first. Wait for me here.', 'Я сначала схожу сам. Подожди меня здесь.', { goto: 'alone', rel: { fiona: 1 } })),
-    line('kai', 'All right. I’ll let you ask first.', 'I’ll come. You can ask the first question.', 'I’ll come with you. I’ve got questions too, but you can ask yours first.', { a1: "Хорошо. Пусть спросит сначала ты.", a2: "Я приду. Ты можешь задать первый вопрос.", b1: "Я пойду с тобой. У меня тоже есть вопросы, но ты можешь спросить сначала." }, { label: 'together', shot: 'kai' }),
-    { type: 'scene', to: 'lighthouse', shot: 'tower', caption: 'Kinloch lighthouse · Before six', goto: 'meeting' },
-    line('kai', 'I’ll wait here.', 'All right. I’ll wait at the café.', 'All right. Come and tell me about it when you’re ready.', { a1: "Я останусь здесь.", a2: "Хорошо. Я подожду в кафе.", b1: "Хорошо. Приходи и расскажи мне, когда будет готово." }, { label: 'alone', shot: 'kai' }),
-    { type: 'scene', to: 'privateMeeting', shot: 'tower', caption: 'Kinloch lighthouse · Before six' },
-    line('sam', 'Yes. I signed the book last night.', 'Yes. That’s my name on the last page. Duncan left a light on for me.', 'It’s my handwriting. Duncan left his little lamp in the window so I could find the steps in the dark.', { a1: "Да. Я подписал книгу вчера вечером.", a2: "Да. Моя фамилия на последней странице. Дункан оставил свет включенным для меня.", b1: "Это мои руки. Дункан оставил свою маленькую лампу у окна, чтобы я мог найти ступеньки в темноте." }, { label: 'meeting', shot: 'sam' }),
-    line('sam', 'I stayed to help Duncan.', 'I missed the ferry to help Duncan [repair] his boat. His hands were shaking.', 'I let the ferry go. Duncan couldn’t hold a spanner that week, so I stayed to [repair] his boat and took the next sailing.', { a1: "Я осталась помочь Дункану.", a2: "Я пропустил паром, чтобы помочь Дункану починить лодку. У него дрожали руки.", b1: "Я пропустил паром. Дункан на той неделе даже гаечный ключ не мог держать. Я остался починить его лодку и уехал следующим рейсом." }, { shot: 'sam' }),
-    line('sam', 'I could have written a better note.', 'I asked about the date because I thought Fiona had booked another ticket for me. That note made it sound worse, didn’t it?', 'I thought Fiona had changed the booking for me, and I wanted to thank her. I should have left a less mysterious note.', { a1: "Могу быть лучше в записке.", a2: "Я спросил о дате, потому что подумал, что Фиона забронировала для меня ещё один билет. Эта записка выглядела хуже, не так ли?", b1: "Я думал, что Фиона изменила бронирование на мой счёт, и я хотел ей поблагодарить. Я должен был оставить более понятную записку." }, { shot: 'sam' }),
-    line('duncan', 'Tea at the café?', 'Fiona said there’s tea at the café, if you can [stay|stayovernight].', 'Fiona said to come down for tea. The last ferry can wait until tomorrow, if you want to [stay|stayovernight].', { a1: "Чай в кафе?", a2: "Фионна сказала, что есть чай в кафе, если ты можешь остаться.", b1: "Фиона зовёт вниз на чай. Если хочешь остаться, паром подождёт до завтра." }, { shot: 'duncan' }),
-    { type: 'scene', to: 'puffin', shot: 'fiona', caption: 'The Puffin · Evening' },
-    line('fiona', 'I made enough for everyone.', 'Sit down. I made enough tea for everyone.', 'Pull up a chair. I put an extra cup out before I knew whether he’d come.', { a1: "Я сделал достаточно для всех.", a2: "Сядь. Я сделал чай для всех.", b1: "Подвини стул. Я поставил лишний чашку, даже не зная, придет ли он или нет." }, { shot: 'fiona' }),
-    { type: 'end' },
-  ],
-};
+});

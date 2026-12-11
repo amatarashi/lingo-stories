@@ -293,6 +293,19 @@ const G = {
   tonight: 'сегодня вечером', totally: 'полностью, совсем', tray: 'поднос', treat: 'обращаться (how is it treating you? — как тебе?)',
   ur: 'твой / ты (your / you\'re, в переписке)', velvet: 'бархат (Velvet Static — название группы)', wall: 'стена', watch: 'смотреть (watch where you\'re going — смотри, куда идёшь)',
   well: 'ну…; хорошо', white: 'белый', ruin: 'испортить (ruined — испорчен)', selfie: 'селфи', without: 'без', yeah: 'ага, да (разг.)', yourself: 'себя (make yourself at home — будь как дома)',
+  // Kinloch café, college and photography vocabulary
+  access: 'доступ', afraid: 'испуганный; бояться', afternoon: 'день после полудня',
+  although: 'хотя', announce: 'объявлять, сообщать', autumn: 'осень',
+  beeline: 'прямой путь (make a beeline for: сразу направиться к)', brave: 'смелый',
+  cheap: 'дешёвый, недорогой', circle: 'круг', claim: 'заявлять права; занимать',
+  conversation: 'разговор', customer: 'посетитель; покупатель', email: 'электронное письмо',
+  familiar: 'знакомый', favour: 'одолжение', game: 'игра', hope: 'надеяться; надежда',
+  introduce: 'представлять, знакомить', invent: 'придумывать', lighthouse: 'маяк',
+  middle: 'середина', milk: 'молоко', most: 'больше всего; большинство', mostly: 'в основном',
+  path: 'тропа', previous: 'предыдущий', print: 'отпечаток; печатать',
+  priya: 'Прия (имя)', probably: 'вероятно', project: 'проект', scratch: 'царапать; царапина',
+  sip: 'глоток; отпивать', subject: 'тема; учебный предмет', though: 'хотя; однако',
+  thumb: 'большой палец руки', worth: 'стоящий, заслуживающий',
   // Camden recording and interview vocabulary
   accept: 'принимать, соглашаться', alley: 'переулок', alongside: 'рядом с, вместе с',
   appreciate: 'ценить; быть благодарным', approve: 'одобрять, утверждать', attention: 'внимание',
@@ -310,6 +323,7 @@ const G = {
 
 // irregular and contracted forms
 const FORMS = {
+  cheapest: 'cheap', given: 'give', scratched: 'scratch', spent: 'spend', taught: 'teach',
   expecting: 'expect', explained: 'explain', filming: 'film', flips: 'flip', published: 'publish', rumours: 'rumour', sang: 'sing', spliced: 'splice', spoke: 'speak', "it'll": 'это будет (it will)',
   "there'll": 'будет (there will)', "we'll": 'мы будем (we will)',
   "breakfast's": 'завтрак (breakfast is)', "train's": 'поезд (train is)', "sam's": 'Сэма (его)', apologies: 'apology', bags: 'bag', concerts: 'concert',
