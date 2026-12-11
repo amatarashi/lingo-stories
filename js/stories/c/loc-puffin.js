@@ -330,6 +330,7 @@ function dressPhotograph(ctx) {
   L.shots.festivalCard = fixed([1.04, 1.23, -1.07], [1.075, .78, -1.62], 44);
   L.shots.redBook = fixed([1.55, 1.47, -.90], [1.48, .79, -1.61], 42);
   L.shots.photograph = L.shots.photoBack = fixed([1.36, 1.57, -1.06], [1.36, .86, -1.62], 40);
+  L.shots.flipPhoto = fixed([1.36, 1.61, -.86], [1.36, .615, -1.55], 48);
 
   let angle = 0;
   L.fx.reset = () => {

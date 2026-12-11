@@ -31,10 +31,10 @@ export default chapter(4, 'The Photograph', { room }, [
   say('narr', 'photograph',
     ['A photo falls out. You see Kai and Priya.', 'A photograph slips out. You recognise Kai and Priya standing with someone at the lighthouse.', 'A print slides out from behind the cover. You recognise Kai and Priya beside a third person, with the lighthouse behind them.'],
     ['Из книги выпадает фото. Ты видишь Кая и Прию.', 'Из книги выскальзывает фотография. На ней Кай и Прия стоят с кем-то у маяка.', 'Из-под обложки выскальзывает снимок. Ты узнаёшь Кая и Прию рядом с третьим человеком. За ними маяк.']),
-  { type: 'task', who: 'narr', shot: 'photograph', targets: ['photograph'], steps: [{
+  { type: 'task', who: 'narr', shot: 'flipPhoto', targets: ['photograph'], steps: [{
     do: 'photograph', sound: 'click',
-    text: levels('Turn the photo over.', 'Tap the photograph to turn it over.', 'Turn the photograph over to see if someone wrote on the back.'),
-    ru: levels('Переверни фото.', 'Нажми на фотографию, чтобы её перевернуть.', 'Переверни фотографию и проверь, есть ли надпись на обороте.'),
+    text: levels('Turn the photo over.', 'Tap the photograph to turn it over.', 'Turn the photograph face down.'),
+    ru: levels('Переверни фото.', 'Нажми на фотографию, чтобы её перевернуть.', 'Поверни фотографию снимком вниз.'),
   }] },
   clue('photoBack'),
   { type: 'decode', who: 'narr', mode: 'word', shot: 'photoBack',

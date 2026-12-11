@@ -110,7 +110,7 @@
     {
       "episodes": ["C-02", "C-03", "C-04"],
       "scope": "Autumn in Kinloch chapters Coffee with Kai, Friday Night, and The Photograph, including clue readings and vocabulary reviews",
-      "recordingsAdded": 138,
+      "recordingsAdded": 139,
       "source": "Kokoro ONNX model and voice bundle listed above",
       "recordedWith": "Repository voice-jobs.mjs and Kokoro ONNX on CPU, encoded with FFmpeg"
     }
