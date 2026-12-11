@@ -167,6 +167,29 @@ export function sfx(name) {
       [57, 64, 60, 67].forEach((note, i) => epiano(mtof(note), ctx.currentTime + dates[i], .42, .075, master));
       break;
     }
+    case 'camden-piano': case 'camden-close': case 'camden-room': case 'camden-promo': case 'camden-leo': {
+      const room = name === 'camden-room' || name === 'camden-promo';
+      const privateTune = name === 'camden-leo';
+      const lead = privateTune ? [62, 69, 65, 72, 70] : [60, 67, 64, 69, 72];
+      const timing = privateTune ? [0, .35, .57, 1.05, 1.39] : [0, .28, .58, .92, 1.29];
+      const intro = name === 'camden-promo' ? .68 : room ? .46 : .05;
+      const start = ctx.currentTime + intro;
+      if (room) for (const at of [.04, .23]) {
+        tone(155, .09, { type: 'triangle', vol: .16, slide: .51, at });
+        tone(520, .035, { vol: .048, slide: .67, at });
+      }
+      if (name === 'camden-promo') {
+        for (const [at, pitch] of [[.33, 372], [.43, 425], [.53, 391]]) {
+          tone(pitch, .10, { type: 'triangle', vol: .045, slide: .79, at });
+        }
+      }
+      lead.forEach((note, i) => epiano(mtof(note), start + timing[i], .62, room ? .095 : .067, master));
+      if (room || privateTune) {
+        for (const [note, offset] of [[lead[0] - 12, 0], [lead[1] - 12, .92]])
+          epiano(mtof(note), start + offset, .8, .048, master);
+      }
+      break;
+    }
     case 'ring': for (let r = 0; r < 2; r++) for (let i = 0; i < 8; i++) tone(i % 2 ? 1320 : 1100, 0.05, { type: 'square', vol: 0.025, at: r * 0.45 + i * 0.05 }); break;
     case 'paper': { const len = ctx.sampleRate * 0.25, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) * 0.5; const s = ctx.createBufferSource(); s.buffer = b; const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500; const g = ctx.createGain(); g.gain.value = 0.15; s.connect(f).connect(g).connect(master); s.start(); break; }
     case 'whoosh': { const len = ctx.sampleRate * 0.6, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len); const s = ctx.createBufferSource(); s.buffer = b; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.8; f.frequency.setValueAtTime(300, ctx.currentTime); f.frequency.exponentialRampToValueAtTime(2400, ctx.currentTime + 0.6); const g = ctx.createGain(); g.gain.value = 0.12; s.connect(f).connect(g).connect(master); s.start(); break; }

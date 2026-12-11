@@ -130,9 +130,9 @@ export function markDay() {
 }
 export const playedToday = () => S.streak.last === dayNum();
 
-export function finishEpisode(id, pct) {
-  const prev = S.eps[id];
-  S.eps[id] = { done: true, at: now(), day: dayNum(), pct, plays: (prev?.plays || 0) + 1 };
+export function finishEpisode(id, pct, revision = 1) {
+  const prev = S.eps[id], plays = (prev?.revision ?? 1) === revision ? prev?.plays || 0 : 0;
+  S.eps[id] = { done: true, at: now(), day: dayNum(), pct, plays: plays + 1, revision };
   delete S.checkpoints[id];
   save();
 }

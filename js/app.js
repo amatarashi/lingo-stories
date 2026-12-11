@@ -1,5 +1,5 @@
 // App shell: first run, home ("series"), story screen with episodes, shared notebook, profile. Episodes run in play/player.js.
-import { STORIES, storyById, epStatus, storyNext, storyDone } from './content/catalog.js';
+import { STORIES, storyById, episodeCheckpoint, episodeSave, epStatus, storyNext, storyDone } from './content/catalog.js';
 import { IS_DEMO } from './content/edition.js';
 import { S, save, dueWords, streakNow, freezeLeft, playedToday, wordStats, weeklyClean, skipDay, resetAll, dayNum, progressMode, setProgressMode } from './engine/vocab.js';
 import { registerWords } from './engine/lex.js';
@@ -102,11 +102,11 @@ const clubNote = `<section class="panel club-note" id="club-info" aria-labelledb
 </section>`;
 function renderStory() {
   const s = storyById(storyId), next = storyNext(s), st = epStatus(next);
-  const resume = s.episodes.filter(e => e.load && S.checkpoints[e.id]?.progress?.percent > 0)
-    .sort((a, b) => S.checkpoints[b.id].updated - S.checkpoints[a.id].updated)[0];
+  const resume = s.episodes.filter(e => e.load && episodeCheckpoint(e)?.progress?.percent > 0)
+    .sort((a, b) => episodeCheckpoint(b).updated - episodeCheckpoint(a).updated)[0];
   const rows = s.episodes.map(e => {
-    const es = epStatus(e), r = S.eps[e.id];
-    const saved = e.load && S.checkpoints[e.id]?.progress?.percent;
+    const es = epStatus(e), r = episodeSave(e);
+    const saved = e.load && episodeCheckpoint(e)?.progress?.percent;
     return `<button class="er ${es}" data-ep="${e.id}"><span class="no">${es === 'done' ? '✓' : e.n}</span>
       <span class="tx"><b>${esc(e.title)}</b><small>${esc(e.about)}${r?.pct != null ? ` · без перевода ${r.pct}%` : ''}</small></span><span class="st">${saved ? `Продолжить · ${saved}%` : STATUS[es]}</span></button>`;
   }).join('') + (IS_DEMO ? '' : '<div class="er soon"><span class="no">…</span><span class="tx"><b>Новые эпизоды скоро</b><small>сериал продолжается</small></span></div>');
@@ -150,7 +150,7 @@ async function start(entry) {
   const s = storyById(entry.story);
   const ld = $('loading');
   ld.style.setProperty('--acc', s.accent);
-  const saved = S.checkpoints[entry.id]?.progress?.percent;
+  const saved = episodeCheckpoint(entry)?.progress?.percent;
   ld.innerHTML = `<img src="${s.poster}" alt=""><div class="sh"></div><div class="in">
     <div class="nm2" style="font-family:${s.font}">${esc(s.title)}</div><div class="ep3">${s.unit} ${entry.n} · ${esc(entry.title)}</div>
     <div class="pb"><i id="ld-bar"></i></div><div class="tip">${TIPS[Math.random() * TIPS.length | 0]}</div>

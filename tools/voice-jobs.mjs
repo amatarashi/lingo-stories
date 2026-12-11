@@ -44,7 +44,7 @@ for (const ep of eps) {
       for (const w of Object.values(allWords)) { if (w.cloze) add(b.who, w.cloze.text); add(b.who, `Not quite. It's "${w.form}". No worries!`); }
     }
   }
-  for (const c of Object.values(ep.clues)) add('narr', c.text);
+  for (const c of Object.values(ep.clues)) if (!c.cue) add(c.who || 'narr', c.text);
   if (!demo) add('narr', ep.teaser);
   if (ep.chars.reyes) for (const l of common.WRONG) add(l.who, l.text);
 }

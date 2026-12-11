@@ -85,4 +85,11 @@ export function buildStreet(ctx) {
     wide: () => ({ pos: [0.6, 1.9, 5.4], at: [0.0, 1.2, 0.0], portrait: { pos: [0.4, 2.0, 6.0], at: [0.0, 1.0, 0.0], fov: 70 } }),
     flash: () => ({ pos: [0.6, 1.75, 4.2], at: [0.0, 1.35, 0.3], portrait: { pos: [0.4, 1.8, 4.6], at: [0.0, 1.2, 0.3], fov: 66 } }),
   };
+  if (ctx.mood === 'camden-quiet') {
+    L.cinematic = L.fastCamera = L.mobileBudget = true;
+    for (const [i, z] of [-1.17, -.96, -.75].entries())
+      add(box(1.48, .11 * (3 - i), .23), toon('#514350'), 0, .055 * (3 - i), z, scene);
+    L.shots.steps = () => ({ pos: [1.63, 1.9, 3.02], at: [.03, 1.19, -.18], fov: 53, fixed: true });
+    L.shots['kit-close'] = () => ({ pos: [.67, 1.67, 2.38], at: [.3, 1.27, .4], fov: 48, fixed: true });
+  }
 }

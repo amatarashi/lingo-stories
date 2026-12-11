@@ -1,44 +1,42 @@
-import previous from './d03.js';
-import { levels, line, choice, option, word } from './episode.js';
+import { levels } from './episode.js';
+import { ask, beat, button, camden, camdenWords, clue, end, fx, goIf, option, say, scene } from './camden.js';
 
-export default {
-  id: 'D-04', story: previous.story, title: 'One More Take', part: 'Episode 4', icon: '🎧',
-  chars: previous.chars, rel: previous.rel,
-  scenes: { studio: previous.scenes.studio },
-  endTitle: 'Window Light · Studio version',
-  teaser: 'This time, the song leaves the room when you’re ready.',
-  teaserRu: 'На этот раз песня выйдет из студии, когда вы будете готовы.',
-  words: {
-    take: previous.words.take, credited: previous.words.credited, leak: previous.words.leak,
-    access: word('access', 'доступ', 'Remove ___ to the old folder.', 'Закрой доступ к старой папке.'),
+const sample = (title, sound, text, ru) => ({ icon: '🎧', title, cue: sound, text, ru });
+export default camden(4, 'Out of Context', 'Leo’s export', 'A copy has Leo’s mark. What did he send?', 'На копии метка Лео. Что он отправил?', {
+  scenes: ['press', 'booth', 'studio'],
+  words: { permission: camdenWords.permission, tap: camdenWords.tap, take: camdenWords.take },
+  clues: {
+    publicCut: sample('The promo', 'camden-promo', 'Two taps. Then a laugh.', 'Два стука. Потом смех.'),
+    cleanCut: sample('Band copy · A', 'camden-close', 'The song starts with piano. No taps.', 'Песня начинается с пианино. Стуков нет.'),
+    markedCut: sample('Review copy · B', 'camden-room', 'Two taps before the piano. Leo’s mark.', 'Два стука перед пианино. Метка Лео.'),
   },
-  clues: {},
   beats: [
-    { type: 'scene', to: 'studio', shot: 'establish', reset: true, caption: 'Studio 2 · Right after the second clip' },
-    line('kit', 'That pause is ours.', 'We only put that pause into the second [take]. How did it get out?', 'We only put that pause into the new [take] a minute ago. Let’s hear both versions before we call anyone.', { a1: "Эта пауза — наша.", a2: "Эту паузу мы добавили только во втором дубле. Как она попала в сеть?", b1: "Мы добавили эту паузу только в новый кусок минуту назад. Давай послушаем оба варианта, прежде чем звонить кому-то." }, { shot: 'kit-studio' }),
-    { type: 'task', who: 'leo', shot: 'desk', targets: ['fader'], steps: [
-      { do: 'fader', text: levels('Move the gold control up. Listen to both versions.', 'Push up the gold fader to compare the two takes.', 'Push up the gold fader to compare the two takes.'),
-        ru: levels('Подними золотой регулятор. Послушай обе версии.', 'Подними золотой фейдер, чтобы сравнить два дубля.', 'Подними золотой фейдер, чтобы сравнить два дубля.') },
-    ] },
-    { type: 'fx', fx: 'demo' },
-    line('leo', 'Take one keeps moving.', 'The notes in the first [take] come one after another.', 'On the first take there’s almost no gap after the second note. Now listen to the one from today.', { a1: "Первый дубль идёт дальше без паузы.", a2: "Звуки в первом куске идут один за другим.", b1: "В первом варианте после второго аккорда почти нет паузы. Теперь послушай тот, что из сегодняшнего дня." }, { shot: 'desk' }),
-    { type: 'fx', fx: 'second-take' },
-    { type: 'decode', mode: 'word', who: 'leo', shot: 'desk', text: 'The new take has a longer {pause}.', ru: 'В новом дубле пауза длиннее.', options: ['pause', 'verse', 'title'] },
-    line('leo', 'Look. The review folder is still open to guests.', 'The tablet saved both takes in the review folder. The press link still has [access].', 'There it is. The tablet sends each new take to the old review folder. The link we gave the press still has [access].', { a1: "Смотри. Папка с обзорами всё ещё открыта на визитах.", a2: "Планшет сохранил оба варианта в папке с обзорами. Ссылка для прессы по-прежнему доступна.", b1: "Там она — планшет отправляет каждый новый кусок старой папке с обзорами. Ссылку, которую мы дали прессе, всё ещё можно открыть." }, { shot: 'leo' }),
-    { type: 'chat', with: 'dana', title: 'Studio 2 · Review link', msgs: [
-      { from: 'dana', text: 'I checked with the reporter. They opened the same old link both times.', ru: 'Я уточнила у журналиста. Оба раза он открыл одну и ту же старую ссылку.' },
-      { from: 'dana', text: 'I’ve closed the link. The next version stays in the studio until you say it’s ready.', ru: 'Я закрыла ссылку. Следующая версия останется в студии, пока вы не скажете, что готовы.' },
-    ] },
-    line('kit', 'Shall we play it from the top?', 'Let’s play it from the top. The whole song, just for us.', 'How about one from the top, all the way through? Just for the people in this room.', { a1: "А что если начнём с начала?", a2: "Давай начнём с самого начала. Всё песню — только для нас.", b1: "Как проиграть с самого начала до конца? Только для людей в этой комнате." }, { shot: 'kit-studio' }),
-    { type: 'branch', flag: 'camdenLyricQuiet', goto: 'quiet' },
-    line('kit', 'Leave the light on. We can find our way back.', 'Leave the light on. We can find our way back.', 'Leave the light on. We can find our way back.', 'Оставь свет включённым. Мы сможем найти дорогу обратно.', { shot: 'kit-studio', goto: 'play' }),
-    line('kit', 'Leave the light on. I’ll meet you in the quiet.', 'Leave the light on. I’ll meet you in the quiet.', 'Leave the light on. I’ll meet you in the quiet.', 'Оставь свет включённым. Я встречу тебя в тишине.', { shot: 'kit-studio', label: 'quiet' }),
-    { type: 'fx', fx: 'window-light', label: 'play' },
-    choice({ text: 'What do you tell Kit after the song?', ru: "Что скажешь Киту после песни?" }, option('Keep my line and put my name in the credits.', 'Оставь мою строчку и укажи меня в авторах.', { goto: 'credits', rel: { kit: 1 } }),
-      option('Let me hear the finished version before we decide.', 'Дай сначала услышать готовую версию.', { goto: 'wait' })),
-    line('kit', 'Deal. Let’s put both names on the song.', 'Deal. We’ll both be [credited] on the studio version.', 'Deal. Both names on the studio version. I’ll bring you the artwork before it goes out.', levels('Договорились. Укажем оба имени рядом с песней.', 'Договорились. На студийной версии нас обоих укажут в авторах.', 'Договорились. На студийной версии будут оба имени. Покажу тебе обложку до выпуска.'), { shot: 'kit-studio', label: 'credits', goto: 'lights' }),
-    line('kit', 'All right. We’ll listen together.', 'All right. You get to hear the finished version first.', 'All right. We can listen to the finished mix together and decide when you’re ready.', { a1: "Хорошо, мы послушаем вместе.", a2: "Ладно, ты услышишь завершённую версию первым.", b1: "Хорошо. Послушаем готовую версию вместе и решим, когда ты будешь готова." }, { shot: 'kit-studio', label: 'wait' }),
-    line('narr', 'Leo saves the song. You leave the light on.', 'Leo saves the track. On the way out, you leave the studio light on.', 'Leo saves the track under its own name. As you go, you leave the little light above the desk on.', { a1: "Лео сохранил песню. Ты оставляешь свет включённым.", a2: "Лео спасает трек. По дороге из студии ты оставляешь свет включенным на рабочем столе.", b1: "Лео спасает трек под своим именем. По пути к выходу ты оставляешь маленький свет над столом включенными." }, { label: 'lights', shot: 'wide' }),
-    { type: 'end' },
+    scene('press', 'press-wide', 'Tidewater · 11:00'),
+    say('kit', 'I didn’t ask for that clip. Do you want me to say that on camera?', 'Я не просил выкладывать ролик. Хочешь, скажу это перед камерой?', { shot: 'kit-close' }),
+    goIf('camdenOnePhoto', 'photo'),
+    say('narr', 'There’s a seat beside Kit. You leave a little space between you.', 'Рядом с Китом свободное место. Ты оставляешь между вами немного пространства.', { shot: 'press-wide', goto: 'before' }),
+    say('narr', 'They ask for the photo you agreed to. You check the frame before they put the camera down.', 'Тебя просят сделать то фото, на которое ты согласилась. Ты проверяешь кадр, прежде чем фотограф опускает камеру.', { label: 'photo', shot: 'press-wide' }),
+    { ...button('host', 'mic', 'mic', 'Tap the microphone when you’re ready.', 'Нажми на микрофон, когда будешь готова.'), label: 'before' },
+    say('host', 'You laugh right before the song. What did Kit say to you?', 'Перед самой песней ты смеёшься. Что Кит тебе сказал?', { shot: 'host' }),
+    ask('How do you answer on camera?', 'Что ответишь перед камерой?',
+      option('He missed a note. Ask him about the song.', 'Он не попал в ноту. Спросите его о песне.', { goto: 'joke', rel: { kit: 1 }, flag: 'camdenDodged' }),
+      option('Turn the camera off, please.', 'Выключите камеру, пожалуйста.', { goto: 'off', flag: 'camdenCutInterview' }),
+      option('I didn’t give permission to use that recording.', 'Я не разрешала использовать эту запись.', { goto: 'public', flag: 'camdenSpokeUp' })),
+    say('host', 'All right. Kit, where did the chorus come from?', 'Хорошо. Кит, откуда взялся припев?', { label: 'joke', shot: 'host', goto: 'hall' }),
+    { ...button('narr', 'mic', 'mic', 'Turn the microphone off.', 'Выключи микрофон.'), label: 'off' },
+    say('kit', 'We’re done here. Come on.', 'Мы закончили. Пойдём.', { shot: 'kit-close', goto: 'hall' }),
+    say('host', 'That changes the story. Do you want that left in?', 'Это меняет историю. Ты хочешь оставить эту фразу в записи?', { label: 'public', shot: 'host' }),
+    say('narr', 'You nod. No one asks you what Kit said again.', 'Ты киваешь. Никто больше не спрашивает, что сказал Кит.'),
+    { ...scene('booth', 'sienna-booth', 'Studio 2 · After the interview'), label: 'hall' },
+    say('sienna', 'I asked Dana to take my voice out of that promo. She knew I didn’t want my demo in it.', 'Я просила Дану убрать мой голос из рекламы. Она знала, что я не хочу, чтобы туда попало моё демо.', { shot: 'sienna-booth' }),
+    say('leo', 'I keep a mark at the start of any review copy. Let’s check what they used.', 'Я оставляю метку в начале каждой копии для согласования. Давай проверим, какой файл они взяли.', { shot: 'leo-record' }),
+    scene('studio', 'takes', 'Studio 2 · Playback'),
+    clue('publicCut'),
+    clue('cleanCut'),
+    clue('markedCut'),
+    { type: 'decode', who: 'leo', shot: 'takes', mode: 'word', text: 'The promo matches copy {B}.', ru: 'Ролик совпадает с копией B.', options: ['A', 'B'] },
+    beat('leo', 'B. That’s my copy.', 'Two taps. That was my review copy.', 'Two taps. That’s my mark, and I’m the one who saved that export.', levels('B. Это моя копия.', 'Два стука. Это моя копия для согласования.', 'Два стука. Это моя метка, и именно я сохранил эту версию.'), { shot: 'leo-record' }),
+    say('narr', 'He stops with his hand over the desk. He hasn’t told you who he sent it to.', 'Он замирает, держа руку над пультом. Он так и не сказал, кому отправил файл.'),
+    end,
   ],
-};
+});

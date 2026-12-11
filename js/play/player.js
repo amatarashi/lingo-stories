@@ -1,6 +1,7 @@
 // Episode player: cinematic dialogue in 3 levels, character voices, tap-to-translate, clues, "Objection!", recall, notebook.
 // The app calls play(); the 3D scene of the story is loaded on first use and kept (paused) between episodes.
 import { branchTarget, episodeProgress } from './progress.js';
+import { episodeById, episodeCheckpoint, episodeSave } from '../content/catalog.js';
 import { WRONG, HINT, RECALL_INTRO, RECALL_OK } from '../content/common.js';
 import { pick, parse, plain, trackedIn, LEVELS, LEVEL_NAME } from '../engine/text.js';
 import { lookup, registerWords, trackedInfo, trackedKeys } from '../engine/lex.js';
@@ -331,7 +332,8 @@ function openClue(k) {
     R.onLevel = paint;
     paint();
     el.querySelector('#cl-ru').onclick = () => { setTranslation(!S.translate); paint(); };
-    el.querySelector('#cl-say').onclick = () => playLine(ep.chars.narr.voice, L(c.text));
+    const listen = () => c.cue ? sfx(c.cue) : playLine(ep.chars[c.who || 'narr'].voice, L(c.text));
+    el.querySelector('#cl-say').onclick = listen;
     el.querySelector('#cl-ok').onclick = () => {
       stopLine();
       const isNew = !R.found.has(k);
@@ -344,8 +346,9 @@ function openClue(k) {
       }
       card.classList.add('hide'); resolve(isNew);
     };
-    card.classList.remove('hide'); sfx('paper');
-    playLine(ep.chars.narr.voice, L(c.text));
+    card.classList.remove('hide');
+    if (!c.cue && !c.who) sfx('paper');
+    listen();
   });
 }
 
@@ -522,7 +525,10 @@ function saveChapterChoices() {
 }
 
 function relOf(id) {
-  return Object.values(S.stories[storyId]?.relEp || {}).reduce((total, values) => total + (values[id] || 0), 0);
+  return Object.entries(S.stories[storyId]?.relEp || {}).reduce((total, [episode, values]) => {
+    const entry = episodeById(episode);
+    return episode === ep.id || (entry && episodeSave(entry)?.done) ? total + (values[id] || 0) : total;
+  }, 0);
 }
 
 // ---------------------------------------------------------------- the hero's phone: a chat with short messages (reading, slang, emoji)
@@ -645,7 +651,8 @@ async function fxBeat(b) {
   if (b.fx === 'channel') sfx('click');
   const effect = world.fx(b.fx, b.v);
   if (effect?.then) await effect;
-  const cueDuration = { demo: 1550, 'second-take': 1550, knocks: 650, 'door-knocks': 1950, 'window-light': 5900 }[b.fx];
+  const cueDuration = { demo: 1550, 'second-take': 1550, knocks: 650, 'door-knocks': 1950, 'window-light': 5900,
+    'camden-piano': 1950, 'camden-close': 1950, 'camden-room': 2400, 'camden-promo': 2600, 'camden-leo': 2100 }[b.fx];
   if (cueDuration) {
     sfx(b.fx);
     await sleep(cueDuration);
@@ -913,7 +920,7 @@ function finish() {
   saveChapterChoices();
   const days = markDay();
   const pct = R.lines ? Math.round(R.clean / R.lines * 100) : 0;
-  finishEpisode(ep.id, pct);
+  finishEpisode(ep.id, pct, episodeById(ep.id)?.revision);
   const ov = $('sum'), el = ov.firstElementChild;
   el.innerHTML = `<h2>${esc(ep.endTitle || ep.part + ' closed')}</h2>
     <div class="big"><div><b>${pct}%</b><small>понял(а) без перевода</small></div><div><b>${Object.keys(ep.words).length}</b><small>новых слов и фраз</small></div><div><b>🔥 ${days}</b><small>${days === 1 ? 'день' : 'дней'} подряд</small></div></div>
@@ -1009,7 +1016,8 @@ async function runEpisode(mod, story, h) {
   paintLevel();
   const beats = ep.beats;
   const layout = episodeLayout(beats);
-  const stored = S.checkpoints[ep.id];
+  const entry = episodeById(ep.id) || { id: ep.id, revision: 1 };
+  const stored = episodeCheckpoint(entry);
   const checkpoint = stored?.layout === layout && beats[stored.index] ? stored : null;
   const flags = checkpoint?.flags ?? S.stories[story]?.flags ?? {};
   const progress = episodeProgress(beats, flags, paintProgress, checkpoint?.progress);
@@ -1024,7 +1032,7 @@ async function runEpisode(mod, story, h) {
     if (run !== R.run) return;
     const { lines, clean, al, ac, asked, place, placeHelp, relationships, storyFlags, found } = R;
     S.checkpoints[ep.id] = {
-      layout, route, index: i, part, flags, updated: Date.now(), progress: progress.snapshot(),
+      layout, route, index: i, part, flags, revision: entry.revision, updated: Date.now(), progress: progress.snapshot(),
       state: { lines, clean, al, ac, asked, place, placeHelp, relationships, storyFlags: [...storyFlags], found: [...found] },
     };
     save();

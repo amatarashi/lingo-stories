@@ -92,6 +92,13 @@
       "recordingsAdded": 22,
       "source": "Kokoro ONNX model and voice bundle listed above",
       "recordedWith": "Repository voice-jobs.mjs and make_voices.py pipeline (Kokoro ONNX on CPU, FFmpeg MP3)"
+    },
+    {
+      "episodes": ["D-02", "D-03", "D-04", "D-05", "D-06"],
+      "scope": "New Camden dialogue, tasks, recorded evidence, and shared vocabulary reviews",
+      "recordingsAdded": 140,
+      "source": "Kokoro ONNX model and voice bundle listed above",
+      "recordedWith": "Repository voice-jobs.mjs and Kokoro ONNX on CPU, encoded with FFmpeg"
     }
   ]
 }

@@ -3,6 +3,122 @@
 import { toon, toonMap, canvasTex, glow, MOBILE } from '../stage.js';
 
 const basicM = (THREE, o = {}) => new THREE.MeshBasicMaterial({ toneMapped: false, ...o });
+const fixed = (pos, at, fov = 49) => () => ({ pos, at, fov, fixed: true });
+
+function camdenOffice({ THREE, L, scene, add, box, cyl, mood }, showKit) {
+  const basic = o => basicM(THREE, o);
+  const press = mood === 'camden-press';
+  L.cinematic = L.fastCamera = L.mobileBudget = true;
+  L.spots.kit = { pos: [1.24, 0, -.09], ry: .15, base: 'idle' };
+  L.shots['kit-close'] = fixed([.94, 1.69, 1.82], [1.24, 1.30, -.09]);
+  L.shots.dana = fixed([2.35, 1.81, 1.76], [3, 1.29, -.35]);
+  L.shots['sienna-office'] = fixed([-.48, 1.76, 3.2], [-1, 1.33, 1.55]);
+  const reset = L.fx.reset;
+  if (!press) {
+    const sheetMap = (title, rows) => canvasTex(256, 320, (c, w, h) => {
+        c.fillStyle = '#ece0cf'; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#56344f'; c.fillRect(0, 0, w, 62);
+        c.fillStyle = '#fff2de'; c.font = 'bold 25px monospace'; c.fillText(title, 14, 38, w - 28);
+        c.fillStyle = '#302736'; c.font = '19px monospace';
+        rows.forEach((text, i) => c.fillText(text, 16, 120 + 51 * i, w - 32));
+    });
+    const sheet = (name, x, title, rows) => {
+      L.clues[name] = add(new THREE.PlaneGeometry(.245, .30), basic({ map: sheetMap(title, rows) }), x, 1.123, .45, scene, { rot: [-Math.PI / 2, 0, -.12] });
+      L.shots[name] = fixed([x - .09, 1.97, 1.04], [x, 1.08, .45], 42);
+    };
+    sheet('signedBrief', 2.88, 'ANNOUNCEMENT', ['LIVE · TIDEWATER', 'CHORUS: KIT + YOU', 'APPROVED · K. ROWE']);
+    const note = new THREE.Group(); note.position.set(2.19, 1.123, .45); scene.add(note);
+    add(new THREE.PlaneGeometry(.245, .30), basic({ map: sheetMap('TIDEWATER', ['SESSION NOTES']) }), 0, .002, 0, note, { rot: [-Math.PI / 2, 0, .12] });
+    add(new THREE.PlaneGeometry(.245, .30), basic({ map: sheetMap('JUST US?', ['COFFEE?', '— K']) }), 0, -.002, 0, note, { rot: [Math.PI / 2, 0, -.12] });
+    L.clues.coffeeNote = note;
+    L.shots.coffeeNote = fixed([2.10, 1.97, 1.04], [2.19, 1.10, .45], 42);
+    let turn = 0;
+    const pose = t => { note.rotation.x = Math.PI * t; note.position.y = 1.123 + Math.sin(Math.PI * t) * .15; };
+    L.fx.press = key => {
+      if (key !== 'coffeeNote') return;
+      if (L.restoring || matchMedia('(prefers-reduced-motion: reduce)').matches) pose(1);
+      else turn = performance.now();
+    };
+    L.anims.push(() => {
+      if (!turn) return;
+      const t = Math.min(1, (performance.now() - turn) / 400);
+      pose(t * t * (3 - 2 * t));
+      if (t === 1) turn = 0;
+    });
+    L.fx.reset = state => {
+      reset();
+      turn = 0; pose(0);
+      note.visible = state !== 'approval';
+      L.clues.signedBrief.visible = state === 'approval';
+    };
+    return;
+  }
+  L.spots.host = { pos: [2.83, 0, -.33], ry: -.16, base: 'idle' };
+  L.clues.brief.visible = false;
+  add(box(.88, .009, .47), toon('#2a2534'), 2.35, 1.121, .46, scene);
+  const mic = new THREE.Group(); mic.position.set(2.31, 1.13, .47); scene.add(mic);
+  const indicator = basic({ color: '#663f45' });
+  add(cyl(.071, .09, .034, 16), toon('#31313d'), 0, .017, 0, mic);
+  add(cyl(.013, .018, .19, 12), toon('#40404c'), 0, .115, -.02, mic, { rot: [-.19, 0, 0] });
+  const capsule = add(new THREE.SphereGeometry(.052, 16, 10), toon('#383846'), 0, .225, .005, mic);
+  capsule.scale.set(.87, .87, 1.42);
+  for (const z of [.02, .036, .052]) add(cyl(.038 - (z - .02) * .32, .038 - (z - .02) * .32, .004, 14),
+    toon('#595966'), 0, .225, z, mic, { rot: [Math.PI / 2, 0, 0] });
+  add(box(.049, .008, .016), indicator, 0, .035, .051, mic);
+  let live = false;
+  const lamp = () => indicator.color.set(live ? '#fa5159' : '#663f45');
+  L.clues.mic = mic;
+  L.fx.press = key => { if (key === 'mic') { live = !live; lamp(); } };
+  L.fx.reset = () => { reset(); showKit(true); live = false; lamp(); };
+  L.shots.mic = fixed([2.17, 1.99, 1.41], [2.31, 1.14, .47], 44);
+  L.shots.host = fixed([2.62, 1.82, 1.94], [2.83, 1.34, -.33]);
+  L.shots['press-wide'] = fixed([1.98, 2.15, 2.42], [2.08, 1.27, -.12], 61);
+}
+
+function camdenConsole({ THREE, L, add, box }, panel) {
+  L.cinematic = L.fastCamera = L.mobileBudget = true;
+  L.spots.sienna = { pos: [1.55, 0, .76], ry: -.2, base: 'idle' };
+  const control = (id, label, x, y, color) => {
+    const body = basicM(THREE, { color });
+    const group = new THREE.Group(); group.position.set(x, y, .018); panel.add(group);
+    add(box(.158, .116, .035), toon('#262336'), 0, 0, 0, group);
+    add(box(.14, .096, .022), body, 0, 0, .019, group);
+    const map = canvasTex(192, 112, (c, w, h) => {
+      c.fillStyle = '#20192c'; c.font = 'bold 34px monospace';
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, w / 2, h / 2, w - 20);
+    });
+    add(new THREE.PlaneGeometry(.14, .087), basicM(THREE, { map, transparent: true }), 0, 0, .032, group);
+    L.clues[id] = group;
+    return { body, color };
+  };
+  const controls = {
+    piano: control('piano', 'PIANO', -.20, -.10, '#91d9d4'),
+    vocal: control('vocal', 'VOICE', .02, -.10, '#f3a5cc'),
+    takeA: control('takeA', 'A', -.20, .10, '#e8b6ff'),
+    takeB: control('takeB', 'B', .02, .10, '#eab675'),
+  };
+  const reset = L.fx.reset;
+  L.fx.reset = () => {
+    reset();
+    for (const { body, color } of Object.values(controls)) body.color.set(color);
+  };
+  const press = L.fx.press;
+  L.fx.press = key => {
+    if (!controls[key]) { press(key); return; }
+    const pair = key.startsWith('take') ? ['takeA', 'takeB'] : [key];
+    for (const id of pair) {
+      const { body, color } = controls[id];
+      body.color.set(id === key ? '#fff1b1' : color);
+    }
+  };
+  L.shots.desk = fixed([-.39, 1.92, -.03], [-.39, .87, -.99], 46);
+  L.shots.takes = fixed([-.39, 1.91, -.12], [-.39, .92, -1.17], 44);
+  L.shots.publicCut = L.shots.cleanCut = L.shots.markedCut = L.shots.takes;
+  L.shots.shortMemo = L.shots.fullMemo = fixed([1.90, 1.77, 2.68], [1.55, 1.27, .76], 47);
+  L.shots['sienna-booth'] = L.shots.fullMemo;
+  L.shots['leo-record'] = fixed([.82, 1.81, 1.64], [.85, 1.28, -.35], 46);
+  L.shots['kit-studio'] = fixed([1.65, 1.69, 3.0], [1.47, 1.27, 1.22]);
+}
 function neonTex(text, color, font = 'bold 64px sans-serif', w = 512, h = 128) {
   return canvasTex(w, h, (g) => { g.clearRect(0, 0, w, h); g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = color; g.shadowBlur = 18; g.fillStyle = '#fff'; g.fillText(text, w / 2, h / 2); g.shadowBlur = 0; g.fillStyle = color; g.globalAlpha = 0.35; g.fillText(text, w / 2, h / 2); });
 }
@@ -125,11 +241,13 @@ export function buildLabel(ctx) {
     brief: () => ({ pos: [2.52, 1.95, 1.53], at: [2.51, 0.88, 0.43], fixed: true }),
     tray: () => ({ pos: [1.5, 1.6, 1.2], at: [1.7, 1.1, 0.35], fixed: true }),
   };
+  if (ctx.mood === 'camden-office' || ctx.mood === 'camden-press') camdenOffice(ctx, showKit);
 }
 
 export function buildStudio(ctx) {
   const { THREE, L, scene, statics, add, place, box, cyl, mood } = ctx;
-  const draft = mood === 'draft';
+  const camden = mood === 'camden-session' || mood === 'camden-booth';
+  const draft = mood === 'draft' || camden;
   const basic = o => basicM(THREE, o);
   scene.background = new THREE.Color('#14121c');
   scene.fog = new THREE.Fog('#14121c', 9, 18);
@@ -279,4 +397,5 @@ export function buildStudio(ctx) {
     session: () => ({ pos: [.26, 1.45, .11], at: [.26, .93, -.85], fov: 49, fixed: true }),
     'kit-studio': () => ({ pos: [1.36, 1.7, 3.08], at: [1.47, 1.31, 1.22], fov: 52, fixed: true }),
   };
+  if (camden) camdenConsole(ctx, panel);
 }
